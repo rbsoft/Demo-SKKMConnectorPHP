@@ -1,0 +1,28 @@
+{
+    "name": "rbsoft/skkm-demo",
+    "description": "Демо-приложение (веб-эксплорер примеров) для библиотеки-коннектора Сервера ККМ.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.1",
+        "rbsoft/skkm-connector": "@dev"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../PHPConnector/skkm-php",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Skkm\\Demo\\": "src/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable"
+}
