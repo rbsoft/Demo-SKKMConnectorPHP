@@ -1,24 +1,41 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Отчеты',
     'title' => 'Список отчётов расчётов',
     'sort' => 3,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->fromTo($fromDate, $toDate);
-        $kkm->getReportSettlementList();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        ?\DateTimeImmutable $fromDate,
+        ?\DateTimeImmutable $toDate,
+        int $shiftNumber,
+        ?bool $isProcessed
+    ): SkkmConnector {
 
-        if ($kkm->ok) {
-            echo ("Отчётов о расчётах: " . count($kkm->shifts) . "\n");
-            foreach ($kkm->shifts as $s)
-                echo ("  смена {$s->shiftNumber}, docId={$s->docId}, дата={$s->date}, касса={$s->deviceName}, терминал={$s->terminalId}, код={$s->resultCode} {$s->resultDescription}\n");
-        } else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+
+        // Период необязателен (пусто в панели — from/to не уходят):
+        // FromDate/ToDate — начало и конец периода отбора. Без FromDate — до ToDate, без ToDate — с FromDate, без обоих — без отбора по дате.
+        $kkm->FromDate = $fromDate; // начало периода отбора
+        $kkm->ToDate = $toDate; // конец периода отбора
+        // Смена и признак обработки необязательны:
+        $kkm->ShiftNumber = $shiftNumber; // номер смены; 0 — без отбора по смене
+        $kkm->IsProcessed = $isProcessed; // true — только обработанные, false — только необработанные, null — все
+
+        // GetReportSettlementList — запрашивает список отчётов о текущем состоянии расчётов.
+        if ($kkm->GetReportSettlementList())
+        {
+            // ReportValues: каждая строка — одно поле ответа (Key — ключ поля, Value — значение,
+            // Description — описание, если поле известно). Выводим все строки списка.
+            foreach ($kkm->ReportValues as $report)
+                echo "{$report->Key}: {$report->Value} — {$report->Description}\n";
+        }
+        else
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

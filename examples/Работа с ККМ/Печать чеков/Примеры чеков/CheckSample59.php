@@ -1,50 +1,75 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\Dto\Enums\CheckType;
-use Skkm\Connector\Dto\Enums\MeasureOfQuantity;
-use Skkm\Connector\Dto\Enums\SignCalculationObject;
-use Skkm\Connector\Dto\Enums\SignMethodCalculation;
-use Skkm\Connector\Dto\Enums\TaxRate;
-use Skkm\Connector\Dto\Enums\TaxSystem;
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\Enums\CheckType;
+use RBSoftSkkm\Enums\MeasureOfQuantity;
+use RBSoftSkkm\Enums\SignCalculationObject;
+use RBSoftSkkm\Enums\SignMethodCalculation;
+use RBSoftSkkm\Enums\TaxRate;
+use RBSoftSkkm\Enums\TaxSystem;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Печать чеков|Примеры чеков',
-    'title' => 'Указание отраслевого реквизита',
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->setCashier($cashierName, $cashierVatin);
-        $kkm->setTaxType(TaxSystem::Osn);
-        $kkm->newCheck(CheckType::Sale);
-        $line1 = $kkm->addPosition("Молоко 1л.", 1, 101.0, TaxRate::Vat0, signCalculationObject: SignCalculationObject::ТМ, signMethodCalculation: SignMethodCalculation::FullPayment);
-        $line1->price = 101;
-        $line1->taxSum = 0;
-        $line1->measureOfQuantity = MeasureOfQuantity::Piece;
-        $line1->markingCode = "MDEwNDYwNzAxMDM1MDI0NjIxNURzPkpSak5FIWpaIR05M2RHVno=";
-        $line1->industryIdentifierFoiv = "030";
-        $line1->industryAttributeDocumentDate = "21.11.2023";
-        $line1->industryAttributeDocumentNumber = "1944";
-        $line1->industryAttributeValue = "UUID=8f3a9d1c-7e2b-4a5f-9c8d-1e2f3a4b5c6d&Time=1746530733410";
-        $kkm->cash = 101.0;
-        $kkm->printCheck();
+    'title' => 'Маркировка + отраслевой',
+    'sort' => 27,
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        string $cashierName,
+        string $cashierVatin
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo (
-                "Чек пробит.\n" .
-                "Время на сервере ККМ: {$kkm->serverDateTime}\n" .
-                "Имя устройства: {$kkm->deviceName}\n" .
-                "Идентификатор документа (docId): {$kkm->documentId}\n" .
-                "Фискальный признак документа: {$kkm->fiscalSign}\n" .
-                "Номер фискального документа (ФД): {$kkm->checkNumber}\n" .
-                "Номер смены: {$kkm->shiftNumber}\n" .
-                "Номер ФН: {$kkm->fnNumber}\n" .
-                "Регистрационный номер ККТ (РНМ): {$kkm->rnNumber}\n" .
-                "Адрес сайта ФНС: {$kkm->fnsUrl}\n" .
-                "Дата и время документа по часам ФН: {$kkm->fiscalDateTime}");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // ФИО кассира:
+        $kkm->CashierName = $cashierName;
+        // ИНН кассира (необязательно):
+        $kkm->CashierVatin = $cashierVatin;
+        // NewCheck — очищает предыдущий чек и задаёт тип операции, систему налогообложения
+        // CheckType.Sale задаёт чеку тип операции «приход».
+        // TaxSystem.Osn задаёт чеку систему налогообложения ОСН (общая).
+        $kkm->NewCheck(CheckType::Sale, TaxSystem::Osn);
+
+        // Пачка сигарет + отраслевой реквизит на позиции (не на чеке).
+        $row = $kkm->AddPosition(
+            "Пачка сигарет",
+            1,
+            150,
+            150,
+            TaxRate::Vat0, // ставка НДС 0%
+            SignCalculationObject::MarkedWithCode, // признак предмета — товар с маркировкой с кодом (33)
+            SignMethodCalculation::FullPayment, // полный расчёт
+            MeasureOfQuantity::Piece); // мера количества — штуки
+        // Код марки в формате Base64
+        $row->Cis_Base64 = "MDQ2MDE2NTMwMzU4MjlIO2RWKWJGQUNWVWRHVno=";
+        // Идентификатор ФОИВ (тег 1262)
+        $row->IndustryAttributeIdentifierFoiv = "030";
+        // Дата документа-основания
+        $row->IndustryAttributeDocumentDate = "21.11.2023";
+        // Номер документа-основания
+        $row->IndustryAttributeDocumentNumber = "1944";
+        // Значение отраслевого реквизита (тег 1265)
+        $row->IndustryAttributeAttributeValue = "UUID=8f3a9d1c-7e2b-4a5f-9c8d-1e2f3a4b5c6d&Time=1746530733410";
+
+        $kkm->Cash = 150; // сумма наличными
+
+        if ($kkm->PrintCheck())
+        {
+
+            echo "Идентификатор документа: {$kkm->DocId}\n";
+            echo "Время операции: {$kkm->ServerTime->format('d.m.Y H:i:s')}\n";
+            echo "Адрес сайта уполномоченного органа(ФНС) в сети «Интернет»: {$kkm->FnFnsUrl}\n";
+            echo "Серийный номер фискального накопителя: {$kkm->FnSerialNumber}\n";
+            echo "Регистрационный номер ККТ: {$kkm->RnNumber}\n";
+            echo "Номер смены: {$kkm->ShiftNumber}\n";
+            echo "Номер чека: {$kkm->CheckNumber}\n";
+            echo "Дата и время документа по часам ФН: {$kkm->FiscalDatetime->format('d.m.Y H:i:s')}\n";
+            echo "ФП чека: {$kkm->FiscalSign}\n";
+
+
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

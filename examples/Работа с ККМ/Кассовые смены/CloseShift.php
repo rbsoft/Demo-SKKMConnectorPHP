@@ -1,51 +1,54 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Кассовые смены',
     'title' => 'Закрыть смену',
     'sort' => 4,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->setCashier($cashierName, $cashierVatin);
-        $kkm->closeShift();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        string $cashierName,
+        string $cashierVatin
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo (
-                "Смена закрыта (Z-отчёт).\n" .
-                "Идентификатор документа (docId): {$kkm->documentId}\n" .
-                "Номер смены: {$kkm->shiftNumber}\n" .
-                "Количество чеков за смену: {$kkm->checkNumberInShift}\n" .
-                "Количество ФД за смену: {$kkm->shiftDocumentsCount}\n" .
-                "Номер последнего чека за смену: {$kkm->shiftClosingCheckNumber}\n" .
-                "Остаток наличных: {$kkm->cashBalance}\n" .
-                "--- Необнуляемые итоги (OverallTotals) ---\n" .
-                "Загружены из ФН: {$kkm->overallIsDataLoaded}\n" .
-                "Остаток в ящике: {$kkm->overallCashDrawerSum} (операций: {$kkm->overallCashDrawerCount})\n" .
-                "Приход всего: {$kkm->overallSalesSum} (чеков: {$kkm->overallSalesCount})\n" .
-                "Возврат прихода всего: {$kkm->overallSalesReturnSum} (чеков: {$kkm->overallSalesReturnCount})\n" .
-                "Расход всего: {$kkm->overallPurchasesSum} (чеков: {$kkm->overallPurchasesCount})\n" .
-                "Возврат расхода всего: {$kkm->overallPurchasesReturnSum} (чеков: {$kkm->overallPurchasesReturnCount})\n" .
-                "Коррекции всего: {$kkm->overallCorrectionSum} (кол-во: {$kkm->overallCorrectionsNumber})\n" .
-                "Номер ФН: {$kkm->fnNumber}\n" .
-                "Регистрационный номер ККТ (РНМ): {$kkm->rnNumber}\n" .
-                "Адрес сайта ФНС: {$kkm->fnsUrl}\n" .
-                "Дата и время документа по часам ФН: {$kkm->fiscalDateTime}\n" .
-                "Срок действия ФН: {$kkm->fnValidityDate}\n" .
-                "Остаток ресурса ФН в днях: {$kkm->fnDaysResources}\n" .
-                "Количество непереданных в ОФД документов: {$kkm->backlogDocumentsCounter}\n" .
-                "Номер первого непереданного документа: {$kkm->backlogDocumentFirstNumber}\n" .
-                "Дата и время первого непереданного документа: {$kkm->backlogDocumentFirstDateTime}\n" .
-                "Критическая ошибка ФН: {$kkm->fnWarningsIsCriticalError}\n" .
-                "Память ФН переполнена: {$kkm->fnWarningsIsMemoryOverflow}\n" .
-                "Требуется срочная замена ФН: {$kkm->fnWarningsIsNeedReplacement}\n" .
-                "Превышено время ожидания ОФД: {$kkm->fnWarningsIsOfdTimeout}\n" .
-                "Исчерпан ресурс ФН: {$kkm->fnWarningsIsResourceExhausted}");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // ФИО кассира:
+        $kkm->CashierName = $cashierName;
+        // ИНН кассира (необязательно):
+        $kkm->CashierVatin = $cashierVatin;
+        // Закрываем смену на ККТ (формируется Z-отчёт)
+        if ($kkm->CloseShift())
+        {
+            echo "Идентификатор документа: {$kkm->DocId}\n";
+            echo "Адрес сайта уполномоченного органа(ФНС) в сети «Интернет»: {$kkm->FnFnsUrl}\n";
+            echo "Серийный номер фискального накопителя: {$kkm->FnSerialNumber}\n";
+            echo "Регистрационный номер ККТ: {$kkm->RnNumber}\n";
+            echo "Номер смены: {$kkm->ShiftNumber}\n";
+            echo "Время на сервере ККМ: {$kkm->ServerTime->format('d.m.Y H:i:s')}\n";
+            echo "Дата и время документа по часам ФН: {$kkm->FiscalDatetime->format('d.m.Y H:i:s')}\n";
+            echo "Сумма внесений: {$kkm->ShiftIncomeSum}\n";
+            echo "Кол-во внесений: {$kkm->ShiftIncomeCount}\n";
+            echo "Сумма выемок: {$kkm->ShiftOutcomeSum}\n";
+            echo "Кол-во выемок: {$kkm->ShiftOutcomeCount}\n";
+            foreach ($kkm->Counter as $counter)
+                echo "Операция: {$counter->Operation} кол-во: {$counter->Count} сумма: {$counter->Sum} корр. кол-во: {$counter->SalesCorrectionCount} корр. сумма: {$counter->SalesCorrectionSum} наличные: {$counter->Cash} безнал: {$counter->Electronically} аванс: {$counter->Prepaid} кредит: {$counter->Credit} бартер: {$counter->Barter} скидка сумма: {$counter->DiscountSum} скидка кол-во: {$counter->DiscountCount} надбавка сумма: {$counter->AddingSum} надбавка кол-во: {$counter->AddingCount}\n";
+            echo "Версия ФФД: {$kkm->DeviceFfdVersion}\n";
+            echo "Версия ФФД ФН: {$kkm->DeviceFnFfdVersion}\n";
+            echo "Часовая зона: {$kkm->DeviceTimeZone?->name}\n";
+            echo "Фискальный режим: " . ($kkm->DeviceIsFiscal ? 'True' : 'False') . "\n";
+            echo "Ширина чековой ленты: {$kkm->DeviceLineLength}\n";
+            echo "Ширина чековой ленты в пикселях: {$kkm->DeviceLineLengthPixels}\n";
+            echo "Тип устройства: {$kkm->DeviceClass?->name}\n";
+            echo "Название модели ККТ: {$kkm->DeviceModel}\n";
+            echo "Заводской номер ККТ: {$kkm->DeviceSerialNumber}\n";
+            echo "Версия прошивки: {$kkm->DeviceFirmwareVersion}\n";
+            echo "Версия конфигурации прошивки устройства: {$kkm->DeviceConfigurationVersion}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

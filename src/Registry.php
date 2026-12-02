@@ -6,229 +6,170 @@ namespace Skkm\Demo;
 
 use Closure;
 use FilesystemIterator;
+use RBSoftSkkm\SkkmConnector;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionFunction;
-use Skkm\Connector\ServerKkm;
+use RuntimeException;
 use SplFileInfo;
 
 /**
- * Реестр примеров: загружает файлы примеров (каждый возвращает массив с
- * замыканием), строит упорядоченное дерево коллекции (порядок как в ExampleHost.cs).
+ * Примеры коллекции.
  */
 final class Registry
 {
     private const ROOT_ORDER = ['Авторизация', 'Служебные', 'Администрирование', 'Работа с ККМ'];
 
-    private const KNOWN_ORDER = [
+    private const FOLDER_ORDER = [
         'ККТ' => 0, 'Служба' => 1,
         'Кассовые смены' => 0, 'Отчеты' => 1, 'Печать чеков' => 2, 'Примеры чеков' => 0,
         'Корректировочные чеки' => 3, 'Корректировки ФФД 1.0.5' => 0, 'Корректировки ФФД 1.2' => 1,
-        'Денежный ящик' => 4, 'Нефискальные чеки' => 5, 'Рекламные чеки' => 0,
-        'Работа с картинками' => 1, 'Очередь' => 6, 'Работа с маркировкой' => 7,
-        'Фискализация' => 8, 'Шаблоны чека' => 9, 'Операции' => 10,
+        'Денежный ящик' => 4, 'Нефискальные чеки' => 5, 'Очередь' => 6, 'Работа с маркировкой' => 7,
     ];
+
+    /** Поля панели, которые ищем в исходнике примера. */
+    private const PANEL_FIELDS = [
+        'cashierName', 'cashierVatin', 'documentId', 'fromDate', 'toDate', 'filePath',
+        'pool', 'checkNumber', 'cashAmount', 'guid', 'confirmationType', 'codes',
+        'shiftNumber', 'isProcessed', 'markingCode', 'markingQuantity', 'measureOfQuantity',
+        'fractionalQuantityNumerator', 'fractionalQuantityDenominator',
+        'plannedStatus', 'notSendToServer', 'waitForResult',
+    ];
+
+    /** @var array<string,string> */
+    private array $files = [];
 
     /** @var array<string,ExampleItem> */
     private array $items = [];
 
     public function __construct(string $examplesDir)
     {
-        if (!is_dir($examplesDir)) {
-            return;
-        }
-        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($examplesDir, FilesystemIterator::SKIP_DOTS));
-        foreach ($it as $file) {
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($examplesDir, FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
             if ($file instanceof SplFileInfo && $file->getExtension() === 'php') {
-                $item = $this->load($file->getPathname());
-                if ($item !== null) {
-                    $this->items[$item->id] = $item;
-                }
+                $this->files[$file->getBasename('.php')] = $file->getPathname();
             }
         }
-    }
-
-    /** @return array<string,ExampleItem> */
-    public function items(): array
-    {
-        return $this->items;
     }
 
     public function get(string $id): ?ExampleItem
     {
-        return $this->items[$id] ?? null;
-    }
-
-    /**
-     * @return list<array<string,mixed>>
-     */
-    public function tree(): array
-    {
-        /** @var array<string,array<string,mixed>> $roots */
-        $roots = [];
-        foreach ($this->items as $item) {
-            $path = $item->groupPath === [] ? ['Прочее'] : $item->groupPath;
-            $roots[$path[0]] ??= ['title' => $path[0], 'item' => null, 'children' => []];
-            $node = &$roots[$path[0]];
-            for ($i = 1, $n = count($path); $i < $n; $i++) {
-                $node = &$this->child($node['children'], $path[$i]);
-            }
-            $node['children'][] = ['title' => $item->title, 'item' => $this->payload($item), 'children' => []];
-            unset($node);
-        }
-
-        $list = array_values($roots);
-        usort($list, fn ($a, $b) => $this->rootIndex($a['title']) <=> $this->rootIndex($b['title']));
-
-        return array_map([$this, 'sortNode'], $list);
-    }
-
-    /**
-     * @param array<string,mixed> $connection
-     */
-    public function run(ExampleItem $item, array $connection): ServerKkm
-    {
-        $kkm = new ServerKkm();
-        $kkm->address = trim((string) ($connection['address'] ?? ''));
-        $kkm->token = trim((string) ($connection['token'] ?? ''));
-
-        $deviceName = trim((string) ($connection['device'] ?? ''));
-        $cashierName = trim((string) ($connection['cashier'] ?? ''));
-        $cashierVatin = trim((string) ($connection['cashierVatin'] ?? ''));
-        $documentId = trim((string) ($connection['documentId'] ?? ''));
-        $fromDate = trim((string) ($connection['from'] ?? ''));
-        $toDate = trim((string) ($connection['to'] ?? ''));
-        $filePath = trim((string) ($connection['filePath'] ?? ''));
-        $kkm->shiftsFrom = $fromDate;
-        $kkm->shiftsTo = $toDate;
-
-        // Лишний 8-й аргумент ($filePath) безопасно игнорируется замыканиями с 7 параметрами.
-        $result = ($item->run)($kkm, $deviceName, $cashierName, $cashierVatin, $documentId, $fromDate, $toDate, $filePath);
-
-        return $result instanceof ServerKkm ? $result : $kkm;
-    }
-
-    private function load(string $file): ?ExampleItem
-    {
-        /** @var mixed $def */
-        $def = require $file;
-        if (!is_array($def) || !(($def['run'] ?? null) instanceof Closure)) {
+        if (!isset($this->files[$id])) {
             return null;
         }
-        /** @var Closure $run */
-        $run = $def['run'];
-        $ref = new ReflectionFunction($run);
-        $source = ExampleSource::read($file, (int) $ref->getStartLine());
 
-        $group = (string) ($def['group'] ?? 'Прочее');
-        $parts = array_values(array_filter(array_map('trim', explode('|', $group)), static fn ($s) => $s !== ''));
+        return $this->items[$id] ??= self::load($id, $this->files[$id]);
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function tree(): array
+    {
+        $root = self::folder('');
+        foreach (array_keys($this->files) as $id) {
+            $item = $this->get($id);
+            if ($item !== null) {
+                $root = self::insert($root, $item->groupPath ?: ['Прочее'], $item);
+            }
+        }
+        $roots = array_values($root['folders']);
+        usort($roots, static fn (array $a, array $b): int => self::index(self::ROOT_ORDER, $a['title'])
+            <=> self::index(self::ROOT_ORDER, $b['title']));
+
+        return array_map(self::export(...), $roots);
+    }
+
+    public function run(ExampleItem $item, ConnectionSettings $settings): SkkmConnector
+    {
+        $sample = new Sample();
+        $settings->applyTo($sample, Connector::instance());
+
+        return $item->invoke($sample);
+    }
+
+    private static function load(string $id, string $file): ExampleItem
+    {
+        $def = require $file;
+        if (!is_array($def) || !($def['run'] ?? null) instanceof Closure) {
+            throw new RuntimeException("Файл примера {$file} должен возвращать массив с замыканием run.");
+        }
+        $closure = new ReflectionFunction($def['run']);
+        $body = ExampleSource::body($file, (int) $closure->getStartLine(), (int) $closure->getEndLine());
+        preg_match_all('/\$kkm->(\w+)\(/', $body, $calls);
+
+        // Только тело примера — не сигнатура замыкания (там перечислены все поля Sample).
+        $fields = [];
+        foreach (self::PANEL_FIELDS as $field) {
+            if (preg_match('/(?<![.\w])\$'.$field.'\b/', $body) === 1) {
+                $fields[$field] = true;
+            }
+        }
+        // RequestKM не пишет guid в коде, но поле нужно для ConfirmKM после ответа.
+        if (($def['needGuid'] ?? false) === true) {
+            $fields['guid'] = true;
+        }
 
         return new ExampleItem(
-            id: pathinfo($file, PATHINFO_FILENAME),
-            groupPath: $parts,
-            title: (string) ($def['title'] ?? pathinfo($file, PATHINFO_FILENAME)),
+            id: $id,
+            groupPath: array_values(array_filter(array_map('trim', explode('|', (string) ($def['group'] ?? ''))))),
+            title: (string) ($def['title'] ?? $id),
             sortOrder: (int) ($def['sort'] ?? PHP_INT_MAX),
-            needDocumentId: (bool) ($def['needDocumentId'] ?? false),
-            verb: self::deriveVerb($source),
-            source: $source,
-            run: $run,
+            call: (string) (end($calls[1]) ?: $id),
+            fields: $fields,
+            documentIdOptional: ($def['documentIdOptional'] ?? false) === true,
+            guidOptional: ($def['guidOptional'] ?? false) === true,
+            source: ExampleSource::format($body),
+            run: $def['run'],
         );
     }
 
-    /** HTTP-глагол по последнему вызову метода коннектора в исходнике. */
-    private static function deriveVerb(string $source): string
+    /** @return array{title:string,folders:array<string,array<string,mixed>>,items:list<ExampleItem>} */
+    private static function folder(string $title): array
     {
-        if (!preg_match_all('/\$kkm\s*->\s*([A-Za-z_]\w*)\s*\(/', $source, $m) || $m[1] === []) {
-            return 'POST';
-        }
-        $name = (string) end($m[1]);
-        // GET-методы коннектора без префикса get.
-        if (in_array($name, ['ping', 'connect'], true)) {
-            return 'GET';
-        }
-        if (str_starts_with($name, 'get')) {
-            return 'GET';
-        }
-        if (str_starts_with($name, 'delete')) {
-            return 'DELETE';
-        }
-        if (str_starts_with($name, 'put') || str_starts_with($name, 'update')) {
-            return 'PUT';
-        }
-
-        return 'POST';
-    }
-
-    /** @return array<string,mixed> */
-    private function payload(ExampleItem $item): array
-    {
-        return [
-            'id' => $item->id,
-            'title' => $item->title,
-            'method' => $item->verb,
-            'needDocumentId' => $item->needDocumentId,
-            'sortOrder' => $item->sortOrder,
-        ];
-    }
-
-    /**
-     * @param list<array<string,mixed>> $children
-     * @return array<string,mixed>
-     */
-    private function &child(array &$children, string $title): array
-    {
-        foreach ($children as $i => $node) {
-            if ($node['item'] === null && $node['title'] === $title) {
-                return $children[$i];
-            }
-        }
-        $children[] = ['title' => $title, 'item' => null, 'children' => []];
-
-        return $children[count($children) - 1];
+        return ['title' => $title, 'folders' => [], 'items' => []];
     }
 
     /**
      * @param array<string,mixed> $node
+     * @param list<string> $path
      * @return array<string,mixed>
      */
-    private function sortNode(array $node): array
+    private static function insert(array $node, array $path, ExampleItem $item): array
     {
-        /** @var list<array<string,mixed>> $children */
-        $children = $node['children'];
-        usort($children, function (array $a, array $b): int {
-            $aFolder = $a['item'] === null;
-            $bFolder = $b['item'] === null;
-            if ($aFolder && $bFolder) {
-                return $this->childIndex($a['title']) <=> $this->childIndex($b['title']);
-            }
-            if ($aFolder) {
-                return -1;
-            }
-            if ($bFolder) {
-                return 1;
-            }
-            $byOrder = $a['item']['sortOrder'] <=> $b['item']['sortOrder'];
+        if ($path === []) {
+            $node['items'][] = $item;
 
-            return $byOrder !== 0 ? $byOrder : strcmp($a['title'], $b['title']);
-        });
-
-        $node['children'] = array_map(
-            fn (array $c) => $c['item'] === null ? $this->sortNode($c) : $c,
-            $children,
-        );
+            return $node;
+        }
+        $title = array_shift($path);
+        $node['folders'][$title] = self::insert($node['folders'][$title] ?? self::folder($title), $path, $item);
 
         return $node;
     }
 
-    private function rootIndex(string $title): int
+    /** @param array<string,mixed> $node @return array<string,mixed> */
+    private static function export(array $node): array
     {
-        $i = array_search($title, self::ROOT_ORDER, true);
+        $folders = array_values($node['folders']);
+        usort($folders, static fn (array $a, array $b): int => (self::FOLDER_ORDER[$a['title']] ?? PHP_INT_MAX)
+            <=> (self::FOLDER_ORDER[$b['title']] ?? PHP_INT_MAX));
+        $items = $node['items'];
+        usort($items, static fn (ExampleItem $a, ExampleItem $b): int => ($a->sortOrder <=> $b->sortOrder)
+            ?: strcmp($a->title, $b->title));
 
-        return $i === false ? PHP_INT_MAX : $i;
+        return [
+            'title' => $node['title'],
+            'children' => [
+                ...array_map(self::export(...), $folders),
+                ...array_map(static fn (ExampleItem $item): array => ['item' => $item->payload()], $items),
+            ],
+        ];
     }
 
-    private function childIndex(string $title): int
+    /** @param list<string> $order */
+    private static function index(array $order, string $title): int
     {
-        return self::KNOWN_ORDER[$title] ?? PHP_INT_MAX;
+        $index = array_search($title, $order, true);
+
+        return $index === false ? PHP_INT_MAX : $index;
     }
 }

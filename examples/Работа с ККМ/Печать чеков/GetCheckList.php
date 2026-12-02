@@ -1,39 +1,44 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Печать чеков',
-    'title' => 'Список чеков за смену',
+    'title' => 'Список чеков',
     'sort' => 5,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->fromTo($fromDate, $toDate);
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        ?\DateTimeImmutable $fromDate,
+        ?\DateTimeImmutable $toDate,
+        int $shiftNumber,
+        ?bool $isProcessed
+    ): SkkmConnector {
 
-        $kkm->getCheckList(72);
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
 
-        if ($kkm->ok) {
-            echo "Найдено чеков: " . count($kkm->checks) . "\n";
-            foreach ($kkm->checks as $check) {
-                echo "ФД={$check->docNumber}, ФП={$check->fiscalSign}, смена={$check->shiftNumber}, "
-                    . "№ за смену={$check->docNumberInShift}, сумма={$check->sum}, дата={$check->fiscalDate}, "
-                    . "СНО={$check->taxType->name}, кассир={$check->cashierName}, docId={$check->docId}\n"
-                    . "  Организация: {$check->organizationInfo}, ИНН: {$check->organizationVatin}, ОФД: {$check->ofdName}\n"
-                    . "  QR: сумма={$check->qrDataAmount}, ФН={$check->qrDataFn}, ФД={$check->qrDataFd}, ФП={$check->qrDataFp}\n"
-                    . "  Оплата: наличными={$check->paymentsCash}, безнал={$check->paymentsElectronic}, позиций={$check->itemsCount}\n";
+        // Период необязателен (пусто в панели — from/to не уходят):
+        // FromDate — начало отбора, ToDate — конец отбора (формат дат в запросе: гггг-мм-дд).
+        // Если не задать начало, вернутся чеки до ToDate (или все); если не задать конец — чеки с FromDate (или все).
+        $kkm->FromDate = $fromDate;
+        $kkm->ToDate = $toDate;
+        // Смена и признак обработки необязательны:
+        // ShiftNumber — номер смены; 0 — без отбора по номеру смены.
+        $kkm->ShiftNumber = $shiftNumber;
+        // IsProcessed — признак обработки: true — только обработанные, false — только необработанные, null — все.
+        $kkm->IsProcessed = $isProcessed;
 
-                foreach ($check->items as $item) {
-                    echo "    {$item->name}: {$item->quantity} × {$item->price} = {$item->sum}, НДС={$item->taxValue}, сумма НДС={$item->taxSum}\n";
-                    if (($item->markingCode !== null && $item->markingCode !== '') || $item->imcCheckFlag) {
-                        echo "      КМ={$item->markingCode}, проверка={$item->imcCheckResult}, отрасл.реквизит={$item->industryAttributeValue}\n";
-                    }
-                }
-            }
-        } else {
-            echo "Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}";
+        // Запрашиваем список чеков по заданным отборам:
+        if ($kkm->GetCheckList())
+        {
+            // ReportValues: каждая строка — одно поле ответа (Key — ключ поля, Value — значение,
+            // Description — описание, если поле известно). Выводим все строки списка.
+            foreach ($kkm->ReportValues as $report)
+                echo "{$report->Key}: {$report->Value} — {$report->Description}\n";
         }
+        else
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

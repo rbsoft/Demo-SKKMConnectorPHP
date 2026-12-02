@@ -1,17 +1,27 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Очередь',
     'title' => 'Актуальный статус задачи',
-    'sort' => 1,
-    'needDocumentId' => true,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->queueTaskId = $documentId;
-        $kkm->getQueueTask($kkm->queueTaskId);
+    'run' => function (
+        SkkmConnector $kkm,
+        string $documentId
+    ): SkkmConnector {
+
+        // Идентификатор документа (DocId)
+        $kkm->DocId = $documentId;
+
+        // Запрашиваем актуальный статус задачи в очереди по DocId:
+        if ($kkm->GetQueueTask())
+        {
+            echo "Идентификатор документа: {$kkm->DocId}\n";
+            foreach ($kkm->ReportValues as $report)
+                echo "{$report->Key}: {$report->Value} — {$report->Description}\n";
+        }
+        else
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

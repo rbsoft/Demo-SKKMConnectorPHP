@@ -1,36 +1,33 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Печать чеков',
     'title' => 'Копия чека по id',
     'sort' => 2,
-    'needDocumentId' => true,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->setCashier($cashierName, $cashierVatin);
-        $kkm->documentId = $documentId;
-        $kkm->printCheckCopy();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        string $cashierName,
+        string $cashierVatin,
+        string $documentId
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo (
-                "Чек пробит.\n" .
-                "Идентификатор документа (docId): {$kkm->documentId}\n" .
-                "Фискальный признак документа: {$kkm->fiscalSign}\n" .
-                "Номер фискального документа (ФД): {$kkm->checkNumber}\n" .
-                "Номер чека за смену: {$kkm->checkNumberInShift}\n" .
-                "Номер смены: {$kkm->shiftNumber}\n" .
-                "Номер ФН: {$kkm->fnNumber}\n" .
-                "Регистрационный номер ККТ (РНМ): {$kkm->rnNumber}\n" .
-                "Адрес сайта ФНС: {$kkm->fnsUrl}\n" .
-                "Дата и время документа по часам ФН: {$kkm->fiscalDateTime}\n" .
-                "Время ККТ: {$kkm->deviceDateTime}\n" .
-                "Время на сервере ККМ: {$kkm->serverDateTime}");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // ФИО кассира:
+        $kkm->CashierName = $cashierName;
+        // ИНН кассира (необязательно):
+        $kkm->CashierVatin = $cashierVatin;
+        // DocId ранее пробитого чека — по нему печатают копию на ленте:
+        $kkm->DocId = $documentId;
+        if ($kkm->PrintCheckCopy())
+        {
+            echo "Копия распечатана!\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

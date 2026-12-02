@@ -1,20 +1,28 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Печать чеков',
     'title' => 'Фискальный признак',
     'sort' => 6,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->getFiscalSign(1);
-        if ($kkm->ok)
-            echo ("ФП: {$kkm->fiscalSign}");
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        int $checkNumber
+    ): SkkmConnector {
+
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // Номер фискального документа (ФД) — по нему ищется фискальный признак:
+        $kkm->CheckNumber = $checkNumber;
+        // Запрашиваем фискальный признак (ФП) документа по его номеру (ФД):
+        if ($kkm->GetFiscalSign())
+        {
+            echo "Фискальный признак чека: {$kkm->FiscalSign}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

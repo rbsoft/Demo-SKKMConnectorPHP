@@ -1,21 +1,25 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Денежный ящик',
     'title' => 'Остаток в ящике',
     'sort' => 1,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->getCash();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo ("Остаток наличных: {$kkm->cashBalance}");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // Запрашиваем остаток наличных в денежном ящике:
+        if ($kkm->GetCash())
+        {
+            echo "Остаток наличных в денежном ящике: {$kkm->CashBalance}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

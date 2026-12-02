@@ -1,53 +1,65 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\Dto\Enums\AgentType;
-use Skkm\Connector\Dto\Enums\CheckType;
-use Skkm\Connector\Dto\Enums\MeasureOfQuantity;
-use Skkm\Connector\Dto\Enums\SignCalculationObject;
-use Skkm\Connector\Dto\Enums\SignMethodCalculation;
-use Skkm\Connector\Dto\Enums\TaxRate;
-use Skkm\Connector\Dto\Enums\TaxSystem;
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\Enums\AgentType;
+use RBSoftSkkm\Enums\CheckType;
+use RBSoftSkkm\Enums\MeasureOfQuantity;
+use RBSoftSkkm\Enums\SignCalculationObject;
+use RBSoftSkkm\Enums\SignMethodCalculation;
+use RBSoftSkkm\Enums\TaxRate;
+use RBSoftSkkm\Enums\TaxSystem;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Печать чеков|Примеры чеков',
-    'title' => 'Данные платёжного агента и поставщика в заголовке',
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->setCashier($cashierName, $cashierVatin);
-        $kkm->setTaxType(TaxSystem::Osn);
-        $kkm->newCheck(CheckType::Sale);
-        $kkm->agentSign = AgentType::PaymentAgent;
-        $kkm->payingAgentOperation = "Приём платежей";
-        $kkm->payingAgentPhone = [ "+79001234567" ];
-        $kkm->receivePaymentsOperatorPhone = [ "+79001234567" ];
-        $kkm->vendorName = "ООО Ромашка";
-        $kkm->vendorPhones = [ "+79001234567" ];
-        $kkm->vendorVatin = "7701234560";
-        $line1 = $kkm->addPosition("Услуга", 1, 90.0, TaxRate::None, signCalculationObject: SignCalculationObject::Service, signMethodCalculation: SignMethodCalculation::FullPayment);
-        $line1->price = 90;
-        $line1->taxSum = 0;
-        $line1->measureOfQuantity = MeasureOfQuantity::Piece;
-        $line1->agentSign = AgentType::PaymentAgent;
-        $kkm->cash = 90;
-        $kkm->printCheck();
-        if ($kkm->ok)
-            echo (
-                "Чек пробит.\n" .
-                "Время на сервере ККМ: {$kkm->serverDateTime}\n" .
-                "Имя устройства: {$kkm->deviceName}\n" .
-                "Идентификатор документа (docId): {$kkm->documentId}\n" .
-                "Фискальный признак документа: {$kkm->fiscalSign}\n" .
-                "Номер фискального документа (ФД): {$kkm->checkNumber}\n" .
-                "Номер смены: {$kkm->shiftNumber}\n" .
-                "Номер ФН: {$kkm->fnNumber}\n" .
-                "Регистрационный номер ККТ (РНМ): {$kkm->rnNumber}\n" .
-                "Адрес сайта ФНС: {$kkm->fnsUrl}\n" .
-                "Дата и время документа по часам ФН: {$kkm->fiscalDateTime}");
+    'title' => 'Платёжный агент',
+    'sort' => 18,
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        string $cashierName,
+        string $cashierVatin
+    ): SkkmConnector {
+
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // ФИО кассира:
+        $kkm->CashierName = $cashierName;
+        // ИНН кассира (необязательно):
+        $kkm->CashierVatin = $cashierVatin;
+        // NewCheck — очищает предыдущий чек и задаёт тип операции, систему налогообложения
+        // CheckType.Sale задаёт чеку тип операции «приход».
+        // TaxSystem.Osn задаёт чеку систему налогообложения ОСН (общая).
+        $kkm->NewCheck(CheckType::Sale, TaxSystem::Osn);
+
+        // 2 — платёжный агент; признак на весь чек
+        $kkm->AgentSign = AgentType::PaymentAgent;
+        $kkm->VendorDataName = "ООО Ромашка";
+        $kkm->VendorDataPhones = [ "+79001234567" ];
+        $kkm->VendorDataVatin = "7701234560";
+        $kkm->PayingAgentOperation = "Приём платежей";
+        $kkm->PayingAgentPhone = [ "+79001234567" ];
+        $kkm->ReceivePaymentsOperatorPhone = [ "+79001234567" ];
+
+        $kkm->AddPosition("Вода 1л.", 1, 62, 62, TaxRate::None, SignCalculationObject::Goods, SignMethodCalculation::FullPayment, MeasureOfQuantity::Piece);
+        $kkm->Cash = 62;
+
+        if ($kkm->PrintCheck())
+        {
+
+            echo "Идентификатор документа: {$kkm->DocId}\n";
+            echo "Время операции: {$kkm->ServerTime->format('d.m.Y H:i:s')}\n";
+            echo "Адрес сайта уполномоченного органа(ФНС) в сети «Интернет»: {$kkm->FnFnsUrl}\n";
+            echo "Серийный номер фискального накопителя: {$kkm->FnSerialNumber}\n";
+            echo "Регистрационный номер ККТ: {$kkm->RnNumber}\n";
+            echo "Номер смены: {$kkm->ShiftNumber}\n";
+            echo "Номер чека: {$kkm->CheckNumber}\n";
+            echo "Дата и время документа по часам ФН: {$kkm->FiscalDatetime->format('d.m.Y H:i:s')}\n";
+            echo "ФП чека: {$kkm->FiscalSign}\n";
+
+
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

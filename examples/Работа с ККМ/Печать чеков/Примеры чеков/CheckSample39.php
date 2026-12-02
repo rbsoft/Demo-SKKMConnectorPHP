@@ -1,72 +1,111 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\Dto\Enums\CheckTimeZone;
-use Skkm\Connector\Dto\Enums\CheckType;
-use Skkm\Connector\Dto\Enums\MeasureOfQuantity;
-use Skkm\Connector\Dto\Enums\SignCalculationObject;
-use Skkm\Connector\Dto\Enums\SignMethodCalculation;
-use Skkm\Connector\Dto\Enums\TaxRate;
-use Skkm\Connector\Dto\Enums\TaxSystem;
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\Enums\CheckTimeZone;
+use RBSoftSkkm\Enums\CheckType;
+use RBSoftSkkm\Enums\MeasureOfQuantity;
+use RBSoftSkkm\Enums\SignCalculationObject;
+use RBSoftSkkm\Enums\SignMethodCalculation;
+use RBSoftSkkm\Enums\TaxRate;
+use RBSoftSkkm\Enums\TaxSystem;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Печать чеков|Примеры чеков',
-    'title' => 'Электронный чек',
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->setCashier($cashierName, $cashierVatin);
-        $kkm->setTaxType(TaxSystem::Osn);
-        $kkm->newCheck(CheckType::Sale);
-        $kkm->timeZone = CheckTimeZone::Msk;
-        $kkm->isElectronically = true;
-        $kkm->isOperationOnline = true;
-        $kkm->senderEmail = "ivanov@mail.ru";
-        $kkm->saleAddress = "г. Москва, ул. Ленина, д. 1";
-        $kkm->saleLocation = "https://shop.ru";
-        $kkm->additionalAttribute = "6702704322";
-        $kkm->textBefore = "Текст до товаров";
-        $kkm->textAfter = "Текст после товаров";
-        $kkm->customerInfo = "Иванов И. И.";
-        $kkm->customerVatin = "500100732259";
-        $kkm->customerEmail = "ivanov@mail.ru";
-        $kkm->customerPhone = "+79001234567";
-        $kkm->customerDateOfBirth = "01.01.1990";
-        $kkm->customerCitizenship = "643";
-        $kkm->customerDocumentTypeCode = "21";
-        $kkm->customerDocumentData = "4509 123456";
-        $kkm->customerAddress = "г. Москва, ул. Ленина, д. 1";
-        $kkm->industryIdentifierFoiv = "030";
-        $kkm->industryAttributeDocumentDate = "21.11.2023";
-        $kkm->industryAttributeDocumentNumber = "1944";
-        $kkm->industryAttributeValue = "UUID=8f3a9d1c-7e2b-4a5f-9c8d-1e2f3a4b5c6d&Time=1746530733410";
-        $kkm->userAttributeName = "НомерЗаказа";
-        $kkm->userAttributeValue = "42";
-        $kkm->operationalAttributeDateTime = "03.07.2026";
-        $kkm->operationalAttributeOperationId = 1;
-        $kkm->operationalAttributeData = "Оплата по договору";
-        $line1 = $kkm->addPosition("Услуга", 1, 250.0, TaxRate::Vat20, signCalculationObject: SignCalculationObject::Service, signMethodCalculation: SignMethodCalculation::FullPayment);
-        $line1->price = 250;
-        $line1->taxSum = 41.67;
-        $line1->measureOfQuantity = MeasureOfQuantity::Piece;
-        $kkm->cash = 250.0;
-        $kkm->printCheck();
-        if ($kkm->ok)
-            echo (
-                "Чек пробит.\n" .
-                "Время на сервере ККМ: {$kkm->serverDateTime}\n" .
-                "Имя устройства: {$kkm->deviceName}\n" .
-                "Идентификатор документа (docId): {$kkm->documentId}\n" .
-                "Фискальный признак документа: {$kkm->fiscalSign}\n" .
-                "Номер фискального документа (ФД): {$kkm->checkNumber}\n" .
-                "Номер смены: {$kkm->shiftNumber}\n" .
-                "Номер ФН: {$kkm->fnNumber}\n" .
-                "Регистрационный номер ККТ (РНМ): {$kkm->rnNumber}\n" .
-                "Адрес сайта ФНС: {$kkm->fnsUrl}\n" .
-                "Дата и время документа по часам ФН: {$kkm->fiscalDateTime}");
+    'title' => 'Онлайн оплата',
+    'sort' => 30,
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        string $cashierName,
+        string $cashierVatin
+    ): SkkmConnector {
+
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // ФИО кассира:
+        $kkm->CashierName = $cashierName;
+        // ИНН кассира (необязательно):
+        $kkm->CashierVatin = $cashierVatin;
+        // NewCheck — очищает предыдущий чек и задаёт тип операции, систему налогообложения
+        // CheckType.Sale задаёт чеку тип операции «приход».
+        // TaxSystem.Osn задаёт чеку систему налогообложения ОСН (общая).
+        $kkm->NewCheck(CheckType::Sale, TaxSystem::Osn);
+
+        // Шапка и подвал чека
+        $kkm->TextBefore = "Текст до товаров";
+        $kkm->TextAfter = "Текст после товаров";
+
+        // Добавляем позицию в чек
+        $kkm->AddPosition(
+            "Услуга",
+            1,
+            250,
+            250,
+            TaxRate::Vat20, // ставка НДС 20%
+            SignCalculationObject::Service, // услуга
+            SignMethodCalculation::FullPayment, // полный расчёт
+            MeasureOfQuantity::Piece); // штуки
+
+        // Электронный чек и расчёт в сети Интернет
+        $kkm->IsElectronically = true;
+        $kkm->IsOperationOnline = true;
+
+        // Данные о продаже
+        $kkm->SenderEmail = "ivanov@mail.ru";
+        $kkm->SaleAddress = "г. Москва, ул. Ленина, д. 1";
+        $kkm->SaleLocation = "https://shop.ru";
+
+        // Часовой пояс (2 — МСК)
+        $kkm->TimeZone = CheckTimeZone::Msk;
+
+        // Доп. реквизит чека
+        $kkm->AdditionalAttribute = "6702704322";
+
+        // Данные покупателя
+        $kkm->CustomerInfo = "Иванов И. И.";
+        $kkm->CustomerVatin = "500100732259";
+        $kkm->CustomerEmail = "ivanov@mail.ru";
+        $kkm->CustomerPhone = "+79001234567";
+        $kkm->CustomerDateOfBirth = "01.01.1990";
+        $kkm->CustomerCitizenship = "643";
+        $kkm->CustomerDocumentTypeCode = "21";
+        $kkm->CustomerDocumentData = "4509 123456";
+        $kkm->CustomerAddress = "г. Москва, ул. Ленина, д. 1";
+
+        // Дополнительный реквизит пользователя (тег 1086)
+        $kkm->UserAttributeName = "НомерЗаказа";
+        $kkm->UserAttributeValue = "42";
+
+        // Операционный реквизит чека (тег 1270)
+        $kkm->OperationalAttributeDateTime = "03.07.2026";
+        $kkm->OperationalAttributeOperationID = 1;
+        $kkm->OperationalAttributeOperationData = "Оплата по договору";
+
+        // Отраслевой реквизит чека (теги 1262–1265)
+        $kkm->IndustryAttributeIdentifierFoiv = "030";
+        $kkm->IndustryAttributeDocumentDate = "21.11.2023";
+        $kkm->IndustryAttributeDocumentNumber = "1944";
+        $kkm->IndustryAttributeAttributeValue = "UUID=8f3a9d1c-7e2b-4a5f-9c8d-1e2f3a4b5c6d&Time=1746530733410";
+
+        $kkm->Cash = 250; // сумма наличными
+
+        if ($kkm->PrintCheck())
+        {
+
+            echo "Идентификатор документа: {$kkm->DocId}\n";
+            echo "Время операции: {$kkm->ServerTime->format('d.m.Y H:i:s')}\n";
+            echo "Адрес сайта уполномоченного органа(ФНС) в сети «Интернет»: {$kkm->FnFnsUrl}\n";
+            echo "Серийный номер фискального накопителя: {$kkm->FnSerialNumber}\n";
+            echo "Регистрационный номер ККТ: {$kkm->RnNumber}\n";
+            echo "Номер смены: {$kkm->ShiftNumber}\n";
+            echo "Номер чека: {$kkm->CheckNumber}\n";
+            echo "Дата и время документа по часам ФН: {$kkm->FiscalDatetime->format('d.m.Y H:i:s')}\n";
+            echo "ФП чека: {$kkm->FiscalSign}\n";
+
+
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

@@ -1,28 +1,40 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Нефискальные чеки',
     'title' => 'Список нефискальных документов',
     'sort' => 2,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->getSlipList();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        ?\DateTimeImmutable $fromDate,
+        ?\DateTimeImmutable $toDate,
+        int $shiftNumber,
+        ?bool $isProcessed
+    ): SkkmConnector {
 
-        if ($kkm->ok) {
-            echo ("Слипов: " . count($kkm->slips) . "\n");
-            foreach ($kkm->slips as $c) {
-                $processed = $c->isProcessed ? 'да' : 'нет';
-                echo (
-                    "  docId={$c->docId}, дата={$c->date}, тип={$c->taskType->name}\n" .
-                    "    касса={$c->deviceName}, пул={$c->poolId}, терминал={$c->terminalId}\n" .
-                    "    обработан={$processed}, код={$c->resultCode} {$c->resultDescription}, строк={$c->linesCount}\n");
-            }
-        } else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+
+        // Период необязателен (пусто в панели — from/to не уходят):
+        // FromDate/ToDate — начало и конец периода отбора. Без FromDate — до ToDate, без ToDate — с FromDate, без обоих — без отбора по дате.
+        $kkm->FromDate = $fromDate; // начало периода отбора
+        $kkm->ToDate = $toDate; // конец периода отбора
+        // Смена и признак обработки необязательны:
+        $kkm->ShiftNumber = $shiftNumber; // номер смены; 0 — без отбора по смене
+        $kkm->IsProcessed = $isProcessed; // true — только обработанные, false — только необработанные, null — все
+
+        if ($kkm->GetSlipList())
+        {
+            // ReportValues: каждая строка — одно поле ответа (Key — ключ поля, Value — значение,
+            // Description — описание, если поле известно). Выводим все строки списка.
+            foreach ($kkm->ReportValues as $report)
+                echo "{$report->Key}: {$report->Value} — {$report->Description}\n";
+        }
+        else
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

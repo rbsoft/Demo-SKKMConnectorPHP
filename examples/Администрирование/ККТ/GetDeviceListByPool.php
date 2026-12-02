@@ -1,23 +1,27 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Администрирование|ККТ',
     'title' => 'Список ККТ по пулу',
     'sort' => 1,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->poolName = 'pool';
-        $kkm->getDeviceListByPool();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $pool
+    ): SkkmConnector {
 
-        if ($kkm->ok) {
-            echo ("Устройств в пуле: " . count($kkm->devices) . "\n");
-            foreach ($kkm->devices as $d)
-                echo ("  {$d->deviceName} [{$d->driver?->name}], пул={$d->pool}, {$d->deviceStatusDescription}\n");
-        } else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+        // Имя пула ККТ на сервере СККМ:
+        $kkm->Pool = $pool;
+        // Запрашиваем список устройств, входящих в указанный пул:
+        if ($kkm->GetDeviceListByPool())
+        {
+            // Для каждой ККТ выводим имя, тип драйвера (DeviceType) и описание статуса.
+            foreach ($kkm->DeviceList as $kkt)
+                echo "Имя ККТ: {$kkt->DeviceName} Драйвер: {$kkt->Driver?->name} Статус: {$kkt->DeviceStatusDescription}\n";
+        }
+        else
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

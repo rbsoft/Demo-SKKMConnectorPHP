@@ -1,34 +1,45 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Служебные',
     'title' => 'Статус задания',
     'sort' => 2,
-    'needDocumentId' => true,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->getTaskStatus($documentId);
+    'run' => function (
+        SkkmConnector $kkm,
+        string $documentId
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo (
-                "Статус задания получен.\n" .
-                "docId: {$kkm->taskStatusDocId}\n" .
-                "Имя кассы: {$kkm->taskStatusDeviceName}\n" .
-                "Статус отправки: {$kkm->taskStatusSentToPrint->name}\n" .
-                "Позиция в очереди: {$kkm->taskStatusNumberInQueue}\n" .
-                "Размер очереди: {$kkm->taskStatusQueueSize}\n" .
-                "Номер смены: {$kkm->taskStatusShiftNumber}\n" .
-                "Номер ФД: {$kkm->taskStatusDocNumber}\n" .
-                "Тип задания: {$kkm->taskStatusTaskType->name}\n" .
-                "Фискальный признак: {$kkm->taskStatusFiscalSign}\n" .
-                "Код результата: {$kkm->taskStatusResultCode}, {$kkm->taskStatusResultDescription}\n" .
-                "Дата постановки: {$kkm->taskStatusDate}");
+        // Идентификатор документа (DocId) задания
+        $kkm->DocId = $documentId;
+
+        // Запрашиваем статус выполнения задания по DocId (результат приходит сразу в ответе):
+        if ($kkm->GetTaskStatus())
+        {
+            echo "Имя устройства: {$kkm->DeviceName}\n";
+            echo "Идентификатор документа: {$kkm->DocId}\n";
+            echo "Дата и время постановки задания в обработку: {$kkm->DateTime?->format('d.m.Y H:i:s')}\n";
+            echo "Статус отправки: {$kkm->SentToPrint?->name}\n"; 
+            echo "Позиция задания в очереди на момент запроса: {$kkm->NumberInQueue}\n";
+            echo "Размер очереди: {$kkm->QueueSize}\n";
+            echo "Идентификатор пула: {$kkm->PoolId}\n";
+            echo "Номер смены: {$kkm->ShiftNumber}\n";
+            echo "Номер чека: {$kkm->CheckNumber}\n";
+            echo "Тип чека: {$kkm->TaskType?->name}\n"; 
+            echo "Фискальный признак чека: {$kkm->FiscalSign}\n";
+            echo "Название организации: {$kkm->OrganizationInfo}\n";
+            echo "Заводской номер ККТ: {$kkm->DeviceSerialNumber}\n";
+            echo "ИНН организации: {$kkm->FnVatin}\n";
+            echo "ФИО кассира: {$kkm->CashierName}\n";
+            echo "Регистрационный номер ККТ: {$kkm->RnNumber}\n";
+            echo "Фискальный накопитель: {$kkm->FnSerialNumber}\n";
+            echo "Адрес сайта уполномоченного органа (ФНС) в сети «Интернет»: {$kkm->FnFnsUrl}\n";
+            echo "Наименование провайдера ОФД: {$kkm->FnOfdName}\n";
+            echo "ИНН провайдера ОФД: {$kkm->FnOfdVatin}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

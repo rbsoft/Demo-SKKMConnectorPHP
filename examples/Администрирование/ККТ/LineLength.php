@@ -1,21 +1,26 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Администрирование|ККТ',
     'title' => 'Ширина строки',
     'sort' => 6,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->getLineLength();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo ("Ширина строки: {$kkm->lineLength}, пикселей: {$kkm->lineLengthPixels}");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // Запрашиваем максимальную ширину строки чека ККТ:
+        if ($kkm->GetLineLength())
+        {
+            echo "Ширина строки в символах: {$kkm->DeviceLineLength}\n";
+            echo "Ширина строки в пикселях: {$kkm->DeviceLineLengthPixels}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

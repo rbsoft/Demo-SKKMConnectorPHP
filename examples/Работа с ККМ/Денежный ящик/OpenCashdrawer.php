@@ -1,46 +1,66 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Денежный ящик',
     'title' => 'Открыть ящик',
     'sort' => 0,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->setCashier($cashierName, $cashierVatin);
-        $kkm->openCashdrawer();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        string $cashierName,
+        string $cashierVatin
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo (
-                "Денежный ящик открыт.\n" .
-                "Идентификатор документа (docId): {$kkm->documentId}\n" .
-                "Номер денежного ящика: {$kkm->checkDrawerNumber}\n" .
-                "Номер фискального документа (ФД): {$kkm->checkDocNumber}\n" .
-                "Номер ФД за смену: {$kkm->checkDocNumberInShift}\n" .
-                "Номер смены: {$kkm->shiftNumber}\n" .
-                "Дата по часам ФН: {$kkm->checkFiscalDate}\n" .
-                "Кассир: {$kkm->checkCashierName}, ИНН: {$kkm->checkCashierVatin}\n" .
-                "Адрес расчётов: {$kkm->checkSaleAddress}\n" .
-                "Место расчётов: {$kkm->checkSaleLocation}\n" .
-                "Тип документа: {$kkm->checkTaskType->name}\n" .
-                "Имя кассы: {$kkm->checkDeviceName}\n" .
-                "Обработан успешно: {$kkm->checkIsProcessed}\n" .
-                "Версия сервера ККМ: {$kkm->checkServerVersion}\n" .
-                "Версия ФФД: {$kkm->checkFfdVersion}\n" .
-                "Организация: {$kkm->organizationInfo}, ИНН: {$kkm->organizationVatin}\n" .
-                "Регистрационный номер ККТ (РНМ): {$kkm->rnNumber}\n" .
-                "Номер ФН: {$kkm->fnNumber}\n" .
-                "Адрес сайта ФНС: {$kkm->fnsUrl}\n" .
-                "ОФД: {$kkm->ofdName}, ИНН ОФД: {$kkm->ofdVatin}\n" .
-                "Устройство: {$kkm->deviceModel} (сер. {$kkm->deviceSerialNumber}, прошивка {$kkm->deviceFirmwareVersion}, " .
-                "ФФД {$kkm->deviceFfdVersion}, ФФД ФН {$kkm->fnFfdVersion}, тип {$kkm->deviceClass?->name})\n" .
-                "Фискальный режим: {$kkm->isFiscal}\n" .
-                "Ширина чековой ленты: {$kkm->lineLength} симв. / {$kkm->lineLengthPixels} пикс.");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // ФИО кассира:
+        $kkm->CashierName = $cashierName;
+        // ИНН кассира:
+        $kkm->CashierVatin = $cashierVatin;
+        // Отправляем на ККТ команду открытия денежного ящика:
+        if ($kkm->OpenCashdrawer())
+        {
+            echo "Идентификатор документа: {$kkm->DocId}\n";
+            echo "Тип документа (чека): {$kkm->TaskType?->name}\n";
+            echo "Время на сервере ККМ: {$kkm->ServerTime->format('d.m.Y H:i:s')}\n";
+            echo "Дата и время документа по часам ФН: {$kkm->FiscalDatetime->format('d.m.Y H:i:s')}\n";
+            echo "Номер смены: {$kkm->ShiftNumber}\n";
+            echo "Номер чека: {$kkm->CheckNumber}\n";
+            echo "Номер чека за смену: {$kkm->CheckNumberInShift}\n";
+            echo "Серийный номер фискального накопителя: {$kkm->FnSerialNumber}\n";
+            echo "Версия ФФД документа: {$kkm->FnFFDVersion}\n";
+            echo "Адрес проведения расчётов: {$kkm->FnSaleAddress}\n";
+            echo "Место проведения расчётов: {$kkm->FnSaleLocation}\n";
+            echo "Организация: {$kkm->OrganizationInfo}\n";
+            echo "ИНН организации: {$kkm->FnVatin}\n";
+            echo "Регистрационный номер ККТ: {$kkm->RnNumber}\n";
+            echo "Адрес сайта уполномоченного органа (ФНС) в сети «Интернет»: {$kkm->FnFnsUrl}\n";
+            echo "Наименование провайдера ОФД: {$kkm->FnOfdName}\n";
+            echo "ИНН провайдера ОФД: {$kkm->FnOfdVatin}\n";
+            echo "ФИО кассира: {$kkm->CashierName}\n";
+            echo "Имя устройства: {$kkm->DeviceName}\n";
+            echo "Идентификатор рабочего места (терминала): {$kkm->TerminalId}\n";
+            echo "Идентификатор пула: {$kkm->PoolId}\n";
+            echo "Код результата: {$kkm->ResultCode}\n";
+            echo "Описание результата: {$kkm->ResultDescription}\n";
+            echo "Признак успешного завершения операции: " . ($kkm->IsProcessed ? 'True' : 'False') . "\n";
+            echo "Номер денежного ящика: {$kkm->DrawerNumber}\n";
+            echo "Версия Сервера ККМ: {$kkm->ServerVersion}\n";
+            echo "Название модели ККТ: {$kkm->DeviceModel}\n";
+            echo "Заводской номер ККТ: {$kkm->DeviceSerialNumber}\n";
+            echo "Версия прошивки: {$kkm->DeviceFirmwareVersion}\n";
+            echo "Версия конфигурации прошивки устройства: {$kkm->DeviceConfigurationVersion}\n";
+            echo "Версия ФФД ККТ: {$kkm->DeviceFfdVersion}\n";
+            echo "Версия ФФД ФН: {$kkm->DeviceFnFfdVersion}\n";
+            echo "Тип устройства: {$kkm->DeviceClass?->name}\n";
+            echo "Часовая зона ККТ: {$kkm->DeviceTimeZone?->name}\n";
+            echo "Фискальный режим: " . ($kkm->DeviceIsFiscal ? 'True' : 'False') . "\n";
+            echo "Ширина строки чека (в символах): {$kkm->DeviceLineLength}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

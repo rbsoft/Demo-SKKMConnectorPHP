@@ -1,20 +1,22 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Служебные',
     'title' => 'Текущая версия сервера',
     'sort' => 1,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->getVersion();
+    'run' => function (
+        SkkmConnector $kkm
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo ("Версия сервера: {$kkm->serverVersion}");
+        // Запрашиваем текущую версию Сервера ККМ (имя ККТ не требуется):
+        if ($kkm->GetVersion())
+        {
+            echo "Версия Сервера ККМ: {$kkm->ServerVersion}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

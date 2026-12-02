@@ -17,26 +17,91 @@
   --idle: #7E7E86;
 }
 
+html { color-scheme: dark; }
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg);
   color: var(--text);
   font-family: "Segoe UI", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .app { 
-  display: flex; 
-  height: 100vh; 
+  display: grid;
+  grid-template-columns: var(--side-width, 290px) 6px minmax(480px, 1fr);
+  /* Одна строка ровно на высоту окна: длинный запрос не растягивает страницу, прокручиваются сами панели. */
+  grid-template-rows: minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
   padding: 10px; 
-  gap: 6px; 
 }
+
+/* ---- Разделители ---- */
+.splitter { cursor: col-resize; touch-action: none; }
+body.resizing { cursor: col-resize; user-select: none; }
+
+/* ---- Левая колонка: «О программе» над панелью подключения ---- */
+.left {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.about {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* Кнопка «О программе»: квадрат 10×10, иконка строго по центру. */
+.btn.about-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 35px;
+  height: 35px;
+  padding: 0;
+  line-height: 0;
+  text-decoration: none;
+  color: var(--text);
+}
+.about-btn svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+/* Кнопка-иконка*/
+.btn.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  line-height: 0;
+  text-decoration: none;
+  color: var(--text);
+}
+.icon-btn svg { display: block; }
+.icon-btn:not(.done) .i-done, .icon-btn.done .i-copy { display: none; }
+.icon-btn.done { color: var(--ok); }
 
 /* ---- Левая панель ---- */
 .side {
-  width: 300px; 
-  min-width: 240px; 
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
   background: var(--panel); 
   border: 1px solid var(--border); 
   border-radius: 6px;
@@ -50,7 +115,11 @@ body {
   display: flex; 
   flex-direction: column; 
   gap: 6px; 
-  margin-bottom: 10px; 
+  margin-bottom: 10px;
+  flex: 0 0 auto;
+  max-height: 50%;
+  overflow: auto;
+  padding-right: 2px;
 }
 
 .section { 
@@ -76,62 +145,107 @@ body {
 
 .date { width: 130px; }
 
-input {
+input, select, textarea {
   background: var(--field); 
   border: 1px solid var(--border); 
   border-radius: 4px;
   color: var(--text); 
   padding: 7px 9px; 
-  font-size: 13px; 
+  font-size: 14px; 
   outline: none; 
   width: 100%;
+  font-family: inherit;
 }
-input::placeholder { color: #5b5b63; }
-input:focus { border-color: #3a3a42; }
+textarea { resize: vertical; min-height: 64px; max-height: 120px; }
+input::placeholder, textarea::placeholder { color: #5b5b63; }
+input:focus, select:focus, textarea:focus { border-color: #3a3a42; }
+input:hover, select:hover, textarea:hover { border-color: #45454D; }
+select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 28px;
+  background-image: linear-gradient(45deg, transparent 50%, #9a9aa2 50%), linear-gradient(135deg, #9a9aa2 50%, transparent 50%);
+  background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+select option { background: var(--panel); color: var(--text); }
+
+.combo { position: relative; }
+.combo input { padding-right: 32px; cursor: pointer; }
+.combo-toggle {
+  position: absolute; top: 1px; right: 1px; bottom: 1px; width: 28px;
+  border: none; border-radius: 0 4px 4px 0;
+  background: transparent; color: #9a9aa2; cursor: pointer; font-size: 12px;
+}
+.combo-toggle:hover, .combo-toggle:focus { background: transparent; outline: none; color: var(--text); }
+.combo-menu {
+  position: fixed; z-index: 50;
+  max-height: 320px; overflow-y: auto; overflow-x: hidden;
+  background: var(--panel); border: 1px solid #3a3a42; border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  padding: 4px;
+}
+.combo-item { padding: 6px 8px; border-radius: 3px; cursor: pointer; }
+.combo-item:hover, .combo-item.active { background: #0E639C; }
+.combo-note { padding: 6px 8px; color: var(--section); }
+.combo-note.error { color: var(--error); white-space: normal; }
+
+label.check { display: flex; align-items: center; gap: 8px; }
+label.check input { width: auto; }
+[hidden] { display: none !important; }
 
 /* ---- Дерево ---- */
 .tree {
-  flex: 1 1 auto; 
+  flex: 1 1 auto;
+  min-height: 140px;
   overflow: auto; 
   background: var(--field);
   border: 1px solid var(--border); 
   border-radius: 4px; 
-  padding: 4px;
+  padding: 4px 0;
 }
+/* Строка на всю ширину списка, как TreeViewItem: отступ только у содержимого, фон — до краёв. */
 .folder > .folder-label {
   display: flex; 
   align-items: center; 
-  gap: 4px; 
-  padding: 5px 4px;
+  gap: 10px; 
+  padding: 5px 8px 5px 12px;
   font-weight: 600; 
   cursor: pointer; 
   user-select: none; 
-  border-radius: 4px;
 }
+.tree > .folder > .children .folder-label,
+.tree > .folder > .children .leaf { padding-left: 28px; }
+.tree > .folder > .children .children .folder-label,
+.tree > .folder > .children .children .leaf { padding-left: 44px; }
+.tree > .folder > .children .children .children .folder-label,
+.tree > .folder > .children .children .children .leaf { padding-left: 60px; }
 .folder > .folder-label:hover { background: #232327; }
 .chev { 
-  width: 14px; 
-  display: inline-block; 
+  width: 12px; 
+  height: 8px;
+  flex: 0 0 auto;
+  display: block; 
   color: var(--section); 
   transition: transform .12s; 
 }
 
 .folder.collapsed > .children { display: none; }
 .folder.collapsed .chev { transform: rotate(-90deg); }
-.children { margin-left: 12px; }
 
 .leaf {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 4px 6px;
+  padding: 4px 8px 4px 28px;
   min-height: 28px;
   justify-content: center;
   cursor: pointer;
-  border-radius: 4px;
 }
 .leaf:hover { background: #232327; }
-.leaf.active { background: #2b2b31; }
+.leaf.active { background: #0E639C; }
+.leaf.active .leaf-title { color: #d6d6dc; }
 .leaf-name {
   color: var(--text);
   overflow: hidden;
@@ -140,7 +254,7 @@ input:focus { border-color: #3a3a42; }
 }
 .leaf-title {
   color: var(--section);
-  font-size: 12px;
+  font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -153,8 +267,10 @@ input:focus { border-color: #3a3a42; }
   flex-direction: column; 
   gap: 10px; 
   min-width: 0; 
+  min-height: 0;
 }
 .topbar {
+  flex: 0 0 auto;
   display: flex; 
   align-items: center; 
   gap: 12px;
@@ -175,19 +291,20 @@ input:focus { border-color: #3a3a42; }
   border-radius: 4px; 
   padding: 7px 16px; 
   cursor: pointer; 
-  font-size: 13px;
+  font-size: 14px;
 }
 .btn:hover { background: #33333a; }
+/* Недоступная кнопка (Отменить вне запроса, Выполнить во время запроса) приглушена, как в Avalonia. */
+.btn:disabled, .btn:disabled:hover { opacity: .4; cursor: default; background: #2a2a30; }
 .btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 .btn.accent:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-.btn.accent:disabled { opacity: .5; cursor: default; }
-.btn.ghost { padding: 4px 8px; background: transparent; border: none; font-size: 15px; }
+.btn.accent:disabled, .btn.accent:disabled:hover { background: var(--accent); border-color: var(--accent); }
 
 .panes { 
   flex: 1 1 auto; 
   display: grid; 
-  grid-template-columns: 1fr 1fr; 
-  gap: 6px; 
+  grid-template-columns: minmax(160px, var(--request, 1fr)) 6px minmax(160px, var(--response, 1fr));
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0; 
 }
 
@@ -199,9 +316,11 @@ input:focus { border-color: #3a3a42; }
   border-radius: 6px; 
   overflow: hidden; 
   min-width: 0;
+  min-height: 0;
 }
 
 .pane-head {
+  flex: 0 0 auto;
   display: flex; 
   align-items: center; 
   justify-content: space-between;
@@ -212,7 +331,8 @@ input:focus { border-color: #3a3a42; }
 }
 
 .code {
-  flex: 1 1 auto; 
+  flex: 1 1 0;
+  min-height: 0;
   overflow: auto; 
   margin: 0; 
   padding: 14px 16px;
@@ -226,11 +346,9 @@ input:focus { border-color: #3a3a42; }
 }
 
 /* Подсветка */
-.tok-key { color: #C586C0; }
+.tok-key { color: #569CD6; }
 .tok-str { color: #CE9178; }
 .tok-num { color: #B5CEA8; }
 .tok-var { color: #9CDCFE; }
 .tok-cls { color: #4EC9B0; }
 .tok-com { color: #6A9955; }
-.tok-bool { color: #569CD6; }
-.tok-null { color: #569CD6; }

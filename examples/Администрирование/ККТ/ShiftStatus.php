@@ -1,28 +1,28 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Администрирование|ККТ',
     'title' => 'Статус смены',
     'sort' => 8,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->getShiftStatus();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo (
-                "Статус смены получен.\n" .
-                "Номер смены: {$kkm->shiftNumber}\n" .
-                "Номер последнего ФД: {$kkm->checkNumber}\n" .
-                "Состояние смены: {$kkm->shiftStatusShiftState?->name}\n" .
-                "Непереданных в ОФД: {$kkm->backlogDocumentsCounter}\n" .
-                "Номер первого непереданного: {$kkm->backlogDocumentFirstNumber}\n" .
-                "Дата первого непереданного: {$kkm->backlogDocumentFirstDateTime}");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // Запрашиваем краткий статус смены и очереди ОФД:
+        if ($kkm->GetShiftStatus())
+        {
+            echo "Номер чека: {$kkm->CheckNumber}\n";
+            echo "Номер смены: {$kkm->ShiftNumber}\n";
+            echo "Состояние смены: {$kkm->ShiftState?->name}\n";
+            echo "Количество непереданных документов: {$kkm->BacklogDocumentsCounter}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

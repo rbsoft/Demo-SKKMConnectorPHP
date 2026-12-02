@@ -1,23 +1,23 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Служебные',
     'title' => 'Проверка доступности сервера',
     'sort' => 0,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->ping();
+    'run' => function (
+        SkkmConnector $kkm
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo (
-                "Сервер доступен.\n" .
-                "Продукт: {$kkm->serverProduct}\n" .
-                "Версия сервера ККМ: {$kkm->serverVersion}");
+        // Проверяем доступность Сервера ККМ по адресу, заданному при подключении (имя ККТ не требуется):
+        if ($kkm->Ping())
+        {
+            echo "Название продукта: {$kkm->Product}\n";
+            echo "Версия Сервера ККМ: {$kkm->ServerVersion}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

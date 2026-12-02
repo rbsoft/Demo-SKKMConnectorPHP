@@ -1,23 +1,33 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Денежный ящик',
     'title' => 'Асинхронное внесение наличных',
     'sort' => 3,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->setCashier($cashierName, $cashierVatin);
-        $kkm->cashAmount = 1000;
-        $kkm->cashInAsync();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        string $cashierName,
+        string $cashierVatin,
+        float $cashAmount
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo ("Внесение поставлено в очередь. Идентификатор документа (docId): {$kkm->documentId}");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // ФИО кассира:
+        $kkm->CashierName = $cashierName;
+        // ИНН кассира:
+        $kkm->CashierVatin = $cashierVatin;
+        // Сумма внесения наличных в денежный ящик (руб.):
+        $kkm->CashAmount = $cashAmount;
+        if ($kkm->CashInAsync())
+        {
+            echo "Идентификатор документа: {$kkm->DocId}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

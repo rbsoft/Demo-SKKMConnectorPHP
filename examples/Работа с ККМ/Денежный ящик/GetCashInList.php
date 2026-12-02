@@ -1,29 +1,42 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Денежный ящик',
     'title' => 'Список внесений',
     'sort' => 4,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->getCashInList();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        ?\DateTimeImmutable $fromDate,
+        ?\DateTimeImmutable $toDate,
+        int $shiftNumber,
+        ?bool $isProcessed
+    ): SkkmConnector {
 
-        if ($kkm->ok) {
-            echo ("Внесений: " . count($kkm->cashIns) . "\n");
-            foreach ($kkm->cashIns as $check)
-                echo (
-                    "docId: {$check->docId}, дата: {$check->date}\n" .
-                    "  Сумма внесения: {$check->sum}, остаток наличных: {$check->cashSum}, ящик: {$check->drawerNumber}\n" .
-                    "  ФД: {$check->docNumber}, № за смену: {$check->docNumberInShift}, смена: {$check->shiftNumber}, ФП: {$check->fiscalSign}\n" .
-                    "  Дата по часам ФН: {$check->fiscalDate}, ФН: {$check->fn}\n" .
-                    "  Кассир: {$check->cashierName}, ИНН: {$check->cashierVatin}\n" .
-                    "  Касса: {$check->deviceName}, обработан: {$check->isProcessed}, код: {$check->resultCode} {$check->resultDescription}\n");
-        } else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+
+        // Период необязателен (пусто в панели — from/to не уходят):
+        $kkm->FromDate = $fromDate; // начало периода отбора; если не задано — без ограничения по началу
+        $kkm->ToDate = $toDate; // конец периода отбора; если не задан — без ограничения по концу
+        // Смена и признак обработки необязательны:
+        $kkm->ShiftNumber = $shiftNumber; // номер смены; 0 — список без отбора по смене
+        $kkm->IsProcessed = $isProcessed; // true — только обработанные, false — только необработанные, не задан — все
+
+        // Запрашиваем список операций внесения наличных по заданным отборам:
+        if ($kkm->GetCashInList())
+        {
+            // ReportValues — Key (ключ поля в ответе сервера, с индексом записи), Value (значение)
+            // и Description (описание известных полей, например DocId, ShiftNumber, Sum).
+            foreach ($kkm->ReportValues as $report)
+                echo "{$report->Key}: {$report->Value} — {$report->Description}\n";
+
+
+        }
+        else
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

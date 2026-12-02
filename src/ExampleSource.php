@@ -5,67 +5,42 @@ declare(strict_types=1);
 namespace Skkm\Demo;
 
 /**
- * Извлекает тело замыкания примера (без обёртки function(...) и без $this)
- * для показа в панели «ЗАПРОС».
+ * Тело примера для панели «ЗАПРОС».
  */
 final class ExampleSource
 {
-    public static function read(string $file, int $startLine): string
+    public static function body(string $file, int $startLine, int $endLine): string
     {
-        if (!is_file($file)) {
-            return '';
-        }
-        // Разбиваем только по реальным переводам строк. Нельзя использовать `\R`
-        // без флага `u`: в байтовом режиме он матчит одиночный байт 0x85 (NEL),
-        // который является вторым байтом UTF-8 для «х» (0xD1 0x85) и ряда других
-        // кириллических букв, из-за чего строка рвётся посреди символа.
+        // Не `\R`: без флага `u` он режет UTF-8 на байте 0x85 (второй байт «х»).
         $lines = preg_split('/\r\n|\n|\r/', (string) file_get_contents($file)) ?: [];
-
-        // Собираем текст замыкания от строки объявления до закрывающей скобки.
-        $depth = 0;
-        $started = false;
-        $buf = '';
-        for ($i = $startLine - 1, $n = count($lines); $i < $n; $i++) {
-            $line = $lines[$i];
-            $buf .= $line . "\n";
-            $depth += substr_count($line, '{') - substr_count($line, '}');
-            if (str_contains($line, '{')) {
-                $started = true;
-            }
-            if ($started && $depth <= 0) {
-                break;
-            }
+        $lines = array_slice($lines, $startLine - 1, $endLine - $startLine + 1);
+        while ($lines !== [] && !str_ends_with(rtrim((string) array_shift($lines)), '{')) {
         }
+        array_pop($lines);
+        $body = preg_replace('/\n[ \t]*return \$kkm;\s*$/', '', implode("\n", $lines)) ?? '';
 
-        // Оставляем только тело: между первой { и последней }.
-        $open = strpos($buf, '{');
-        $close = strrpos($buf, '}');
-        if ($open === false || $close === false || $close <= $open) {
-            return self::unindent(trim($buf));
-        }
-        $body = substr($buf, $open + 1, $close - $open - 1);
+        return self::unindent(trim($body, "\n"));
+    }
 
-        return self::unindent(trim($body, "\r\n"));
+    /** Создание коннектора + тело запроса, как в обычном клиентском коде. */
+    public static function format(string $body): string
+    {
+        return "use RBSoftSkkm\\SkkmConnector;\n\n\$kkm = new SkkmConnector();\n".$body."\n";
     }
 
     private static function unindent(string $text): string
     {
         $lines = explode("\n", $text);
-        $pad = null;
+        $pad = PHP_INT_MAX;
         foreach ($lines as $line) {
-            if (trim($line) === '') {
-                continue;
+            if (trim($line) !== '') {
+                $pad = min($pad, strlen($line) - strlen(ltrim($line, " \t")));
             }
-            $indent = strlen($line) - strlen(ltrim($line, " \t"));
-            $pad = $pad === null ? $indent : min($pad, $indent);
         }
-        if (!$pad) {
+        if ($pad === PHP_INT_MAX || $pad === 0) {
             return rtrim($text);
         }
 
-        return rtrim(implode("\n", array_map(
-            static fn (string $line): string => strlen($line) >= $pad ? substr($line, $pad) : $line,
-            $lines,
-        )));
+        return rtrim(implode("\n", array_map(static fn (string $line): string => substr($line, $pad), $lines)));
     }
 }

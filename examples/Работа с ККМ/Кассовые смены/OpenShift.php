@@ -1,57 +1,48 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Кассовые смены',
     'title' => 'Открыть смену',
     'sort' => 0,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->setCashier($cashierName, $cashierVatin);
-        $kkm->openShift();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        string $cashierName,
+        string $cashierVatin
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo (
-                "Смена открыта.\n" .
-                "Идентификатор документа (docId): {$kkm->documentId}\n" .
-                "Номер смены: {$kkm->shiftNumber}\n" .
-                "Номер фискального документа (ФД): {$kkm->checkNumber}\n" .
-                "Номер чека за смену: {$kkm->checkNumberInShift}\n" .
-                "Состояние смены: {$kkm->currentShiftState?->name}\n" .
-                "Остаток наличных: {$kkm->cashBalance}\n" .
-                "Номер ФН: {$kkm->fnNumber}\n" .
-                "Регистрационный номер ККТ: {$kkm->rnNumber}\n" .
-                "Адрес сайта ФНС: {$kkm->fnsUrl}\n" .
-                "Дата и время документа по часам ФН: {$kkm->fiscalDateTime}\n" .
-                "Время на сервере ККМ: {$kkm->serverDateTime}\n" .
-                "Срок действия ФН: {$kkm->fnValidityDate}\n" .
-                "Остаток ресурса ФН в днях: {$kkm->fnDaysResources}\n" .
-                "Количество непереданных в ОФД документов: {$kkm->backlogDocumentsCounter}\n" .
-                "Номер первого непереданного документа: {$kkm->backlogDocumentFirstNumber}\n" .
-                "Дата и время первого непереданного документа: {$kkm->backlogDocumentFirstDateTime}\n" .
-                "Количество документов в смене: {$kkm->shiftDocumentsCount}\n" .
-                "Номер чека закрытия смены: {$kkm->shiftClosingCheckNumber}\n" .
-                "Модель ККТ: {$kkm->deviceModel}\n" .
-                "Заводской номер ККТ: {$kkm->deviceSerialNumber}\n" .
-                "Версия прошивки: {$kkm->deviceFirmwareVersion}\n" .
-                "Версия конфигурации прошивки: {$kkm->deviceConfigurationVersion}\n" .
-                "Версия ФФД: {$kkm->deviceFfdVersion}\n" .
-                "Версия ФФД ФН: {$kkm->fnFfdVersion}\n" .
-                "Тип устройства: {$kkm->deviceClass?->name}\n" .
-                "Часовая зона устройства: {$kkm->deviceTimeZone}\n" .
-                "Фискальный режим: {$kkm->isFiscal}\n" .
-                "Ширина чековой ленты (символы): {$kkm->lineLength}\n" .
-                "Ширина чековой ленты (пиксели): {$kkm->lineLengthPixels}\n" .
-                "Критическая ошибка ФН: {$kkm->fnWarningsIsCriticalError}\n" .
-                "Память ФН переполнена: {$kkm->fnWarningsIsMemoryOverflow}\n" .
-                "Требуется срочная замена ФН: {$kkm->fnWarningsIsNeedReplacement}\n" .
-                "Превышено время ожидания ОФД: {$kkm->fnWarningsIsOfdTimeout}\n" .
-                "Исчерпан ресурс ФН: {$kkm->fnWarningsIsResourceExhausted}");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // ФИО кассира:
+        $kkm->CashierName = $cashierName;
+        // ИНН кассира (необязательно):
+        $kkm->CashierVatin = $cashierVatin;
+        // Открываем смену на ККТ.
+        if ($kkm->OpenShift())
+        {
+            echo "Идентификатор документа: {$kkm->DocId}\n";
+            echo "Адрес сайта уполномоченного органа(ФНС) в сети «Интернет»: {$kkm->FnFnsUrl}\n";
+            echo "Серийный номер фискального накопителя: {$kkm->FnSerialNumber}\n";
+            echo "Регистрационный номер ККТ: {$kkm->RnNumber}\n";
+            echo "Номер смены: {$kkm->ShiftNumber}\n";
+            echo "Время на сервере ККМ: {$kkm->ServerTime->format('d.m.Y H:i:s')}\n";
+            echo "Дата и время документа по часам ФН: {$kkm->FiscalDatetime->format('d.m.Y H:i:s')}\n";
+            echo "Версия ФФД: {$kkm->DeviceFfdVersion}\n";
+            echo "Версия ФФД ФН: {$kkm->DeviceFnFfdVersion}\n";
+            echo "Часовая зона: {$kkm->DeviceTimeZone?->name}\n";
+            echo "Фискальный режим: " . ($kkm->DeviceIsFiscal ? 'True' : 'False') . "\n";
+            echo "Ширина чековой ленты: {$kkm->DeviceLineLength}\n";
+            echo "Ширина чековой ленты в пикселях: {$kkm->DeviceLineLengthPixels}\n";
+            echo "Тип устройства: {$kkm->DeviceClass?->name}\n";
+            echo "Название модели ККТ: {$kkm->DeviceModel}\n";
+            echo "Заводской номер ККТ: {$kkm->DeviceSerialNumber}\n";
+            echo "Версия прошивки: {$kkm->DeviceFirmwareVersion}\n";
+            echo "Версия конфигурации прошивки устройства: {$kkm->DeviceConfigurationVersion}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

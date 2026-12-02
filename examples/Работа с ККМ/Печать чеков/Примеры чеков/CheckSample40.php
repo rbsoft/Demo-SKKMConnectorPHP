@@ -1,56 +1,76 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\Dto\Enums\BarcodeType;
-use Skkm\Connector\Dto\Enums\CheckType;
-use Skkm\Connector\Dto\Enums\PrintAlignment;
-use Skkm\Connector\Dto\Enums\SignCalculationObject;
-use Skkm\Connector\Dto\Enums\SignMethodCalculation;
-use Skkm\Connector\Dto\Enums\TaxRate;
-use Skkm\Connector\Dto\Enums\TaxSystem;
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\Enums\BarcodeType;
+use RBSoftSkkm\Enums\CheckType;
+use RBSoftSkkm\Enums\MeasureOfQuantity;
+use RBSoftSkkm\Enums\PrintAlignment;
+use RBSoftSkkm\Enums\SignCalculationObject;
+use RBSoftSkkm\Enums\SignMethodCalculation;
+use RBSoftSkkm\Enums\TaxRate;
+use RBSoftSkkm\Enums\TaxSystem;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Печать чеков|Примеры чеков',
-    'title' => 'Все виды штрихкода',
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->setCashier($cashierName, $cashierVatin);
-        $kkm->setTaxType(TaxSystem::Osn);
-        $kkm->newCheck(CheckType::Sale);
-        $line1 = $kkm->addPosition("Вода 1л.", 1, 10.0, TaxRate::None, signCalculationObject: SignCalculationObject::Goods, signMethodCalculation: SignMethodCalculation::FullPayment);
-        $line1->price = 10;
-        $line1->taxSum = 0;
-        $kkm->addBarcode(BarcodeType::QR, "https://shop.ru/check", PrintAlignment::Center);
-        $kkm->addBarcode(BarcodeType::EAN13, "4601234567893", PrintAlignment::Center);
-        $kkm->addBarcode(BarcodeType::EAN8, "96385074", PrintAlignment::Center);
-        $kkm->addBarcode(BarcodeType::CODE128, "ABC-12345", PrintAlignment::Center);
-        $kkm->addBarcode(BarcodeType::CODE39, "CODE39-TEST", PrintAlignment::Center);
-        $kkm->addBarcode(BarcodeType::CODE93, "CODE93", PrintAlignment::Center);
-        $kkm->addBarcode(BarcodeType::PDF417, "pdf417-payload", PrintAlignment::Center);
-        $kkm->addBarcode(BarcodeType::UPCA, "012345678905", PrintAlignment::Center);
-        $kkm->addBarcode(BarcodeType::UPCE, "04252614", PrintAlignment::Center);
-        $kkm->addBarcode(BarcodeType::ITF, "1234567890", PrintAlignment::Center);
-        $kkm->addBarcode(BarcodeType::CODABAR, "A123456A", PrintAlignment::Center);
-        $kkm->addBarcode(BarcodeType::CODE32, "01234567", PrintAlignment::Center);
-        $kkm->cash = 10.0;
-        $kkm->printCheck();
-        if ($kkm->ok)
-            echo (
-                "Чек пробит.\n" .
-                "Время на сервере ККМ: {$kkm->serverDateTime}\n" .
-                "Имя устройства: {$kkm->deviceName}\n" .
-                "Идентификатор документа (docId): {$kkm->documentId}\n" .
-                "Фискальный признак документа: {$kkm->fiscalSign}\n" .
-                "Номер фискального документа (ФД): {$kkm->checkNumber}\n" .
-                "Номер смены: {$kkm->shiftNumber}\n" .
-                "Номер ФН: {$kkm->fnNumber}\n" .
-                "Регистрационный номер ККТ (РНМ): {$kkm->rnNumber}\n" .
-                "Адрес сайта ФНС: {$kkm->fnsUrl}\n" .
-                "Дата и время документа по часам ФН: {$kkm->fiscalDateTime}");
+    'title' => 'Штрихкоды',
+    'sort' => 29,
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName,
+        string $cashierName,
+        string $cashierVatin
+    ): SkkmConnector {
+
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // ФИО кассира:
+        $kkm->CashierName = $cashierName;
+        // ИНН кассира:
+        $kkm->CashierVatin = $cashierVatin;
+        $kkm->NewCheck(CheckType::Sale, TaxSystem::Osn);
+
+        $kkm->AddPosition(
+            "Вода 1л.",
+            1,
+            1,
+            1,
+            TaxRate::Vat0, // НДС 0%
+            SignCalculationObject::Goods, // предмет расчёта - товар
+            SignMethodCalculation::FullPayment, // способ расчёта - полный расчёт
+            MeasureOfQuantity::Piece); // мера количества - штуки
+
+        $kkm->AddBarcode(BarcodeType::QR, "aHR0cHM6Ly9zaG9wLnJ1L2NoZWNr", PrintAlignment::Center);
+        $kkm->AddBarcode(BarcodeType::EAN13, "4601234567890", PrintAlignment::Center);
+        $kkm->AddBarcode(BarcodeType::EAN8, "46012346", PrintAlignment::Center);
+        $kkm->AddBarcode(BarcodeType::CODE128, "ABC-12345", PrintAlignment::Center);
+        $kkm->AddBarcode(BarcodeType::CODE39, "CODE39-TEST", PrintAlignment::Center);
+        $kkm->AddBarcode(BarcodeType::CODE93, "CODE93", PrintAlignment::Center);
+        $kkm->AddBarcode(BarcodeType::PDF417, "pdf417-payload", PrintAlignment::Center);
+        $kkm->AddBarcode(BarcodeType::UPCA, "012345678905", PrintAlignment::Center);
+        $kkm->AddBarcode(BarcodeType::UPCE, "01234565", PrintAlignment::Center);
+        $kkm->AddBarcode(BarcodeType::ITF, "1234567890", PrintAlignment::Center);
+        $kkm->AddBarcode(BarcodeType::CODABAR, "A123456A", PrintAlignment::Center);
+        $kkm->AddBarcode(BarcodeType::CODE32, "01234567", PrintAlignment::Center);
+
+        $kkm->Cash = 1;
+
+        if ($kkm->PrintCheck())
+        {
+
+            echo "Идентификатор документа: {$kkm->DocId}\n";
+            echo "Время операции: {$kkm->ServerTime->format('d.m.Y H:i:s')}\n";
+            echo "Адрес сайта уполномоченного органа(ФНС) в сети «Интернет»: {$kkm->FnFnsUrl}\n";
+            echo "Серийный номер фискального накопителя: {$kkm->FnSerialNumber}\n";
+            echo "Регистрационный номер ККТ: {$kkm->RnNumber}\n";
+            echo "Номер смены: {$kkm->ShiftNumber}\n";
+            echo "Номер чека: {$kkm->CheckNumber}\n";
+            echo "Дата и время документа по часам ФН: {$kkm->FiscalDatetime->format('d.m.Y H:i:s')}\n";
+            echo "ФП чека: {$kkm->FiscalSign}\n";
+
+
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

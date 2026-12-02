@@ -1,30 +1,37 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\Dto\Cashier;
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Нефискальные чеки',
     'title' => 'Асинхронная печать нефискального документа',
     'sort' => 1,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->setCashier($cashierName, $cashierVatin);
-        $kkm->textForPrint =
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName
+    ): SkkmConnector {
+
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+
+        // Текст слипа целиком — строки нефискальной ленты с разметкой [center], [bold], [QR], [line]:
+        // Префикс в начале строки задаёт оформление: [center] — по центру, [bold] — жирный, [small] — мелкий шрифт,
+        // [QR] — QR-код, [line] — разделительная линия вместо текста; префиксы можно объединять через запятую.
+        // Многострочный текст коннектор сам разбивает на строки по символу переноса \n.
+        $kkm->Text =
             "[center,bold]РБ-Софт: Сервер ККМ\n" .
             "[center]Нефискальный документ\n" .
             "[line]\n" .
             "Обычная строка текста\n" .
             "[QR,center]https://www.rbsoft.ru\n" .
             "[center,small]Спасибо за покупку!";
-        $kkm->printSlipAsync();
-
-        if ($kkm->ok)
-            echo ("Слип поставлен в очередь. docId={$kkm->documentId}");
+        // PrintSlipAsync — асинхронная печать нефискального документа (слипа) на ККТ.
+        if ($kkm->PrintSlipAsync())
+        {
+            echo "Идентификатор документа: {$kkm->DocId}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

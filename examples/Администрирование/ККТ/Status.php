@@ -1,74 +1,51 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Администрирование|ККТ',
     'title' => 'Статус ККМ',
     'sort' => 7,
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->getStatus();
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName
+    ): SkkmConnector {
 
-        if ($kkm->ok)
-            echo (
-                "Статус ККТ получен.\n" .
-                "Номер смены: {$kkm->statusShiftNumber}\n" .
-                "Номер последнего ФД: {$kkm->statusDocNumber}\n" .
-                "Номер ФД за смену: {$kkm->statusDocNumberInShift}\n" .
-                "Состояние смены: {$kkm->currentShiftState?->name}\n" .
-                "Смена открыта: {$kkm->statusIsShiftOpened}, истекла: {$kkm->statusIsShiftExpired}\n" .
-                "Время открытия смены: {$kkm->statusOpenShiftTime}\n" .
-                "Наличные в ящике: {$kkm->statusCashSum}\n" .
-                "Сумма за смену: {$kkm->statusTotalSum}\n" .
-                "Время ПК: {$kkm->statusComputerTime}\n" .
-                "Время ККТ: {$kkm->statusDeviceTime}\n" .
-                "Ширина строки: {$kkm->lineLength} симв. / {$kkm->lineLengthPixels} пикс.\n" .
-                "--- Состояние устройства ---\n" .
-                "Фискальный режим: {$kkm->statusIsFiscal}\n" .
-                "ФН присутствует: {$kkm->statusIsFnPresent}, ошибка ФН: {$kkm->statusIsFnError}\n" .
-                "ОФД недоступен: {$kkm->statusIsOfdDisconnected}\n" .
-                "ИСМ недоступна: {$kkm->statusIsIsmDisconnected}\n" .
-                "Денежный ящик открыт: {$kkm->statusIsDrawerOpened}\n" .
-                "Чековая лента есть: {$kkm->statusIsCheckPaperPresent}\n" .
-                "Контрольная лента есть: {$kkm->statusIsControlPaperPresent}\n" .
-                "Крышка открыта: {$kkm->statusIsCoverOpened}\n" .
-                "Аккумулятор разряжен: {$kkm->statusIsBatteryLow}\n" .
-                "Открыт документ: {$kkm->statusIsOpenDocument}\n" .
-                "Ожидание продолжения печати: {$kkm->statusIsWaitContinuePrint}\n" .
-                "Касса занята: {$kkm->statusIsBusy}, задание: {$kkm->statusTaskId}\n" .
-                "Ошибка устройства: {$kkm->statusError}, код {$kkm->statusErrorCode} {$kkm->statusErrorCodeDescription}\n" .
-                "Режим драйвера: {$kkm->statusDriverMode} {$kkm->statusDriverModeDescription}\n" .
-                "Подрежим драйвера: {$kkm->statusDriverAdvancedMode} {$kkm->statusDriverAdvancedModeDescription}\n" .
-                "--- Очередь ОФД ---\n" .
-                "Непереданных документов: {$kkm->backlogDocumentsCounter}\n" .
-                "Первый непереданный: №{$kkm->backlogDocumentFirstNumber} от {$kkm->backlogDocumentFirstDateTime}\n" .
-                "--- Обмен с ИСМ ---\n" .
-                "Адрес ИСМ: {$kkm->ismAddress}:{$kkm->ismPort}\n" .
-                "Непереданных уведомлений: {$kkm->ismBacklogDocumentsCounter}\n" .
-                "Первое непереданное: №{$kkm->ismBacklogDocumentFirstNumber} от {$kkm->ismBacklogDocumentFirstDateTime}\n" .
-                "Последнее успешное подключение: {$kkm->ismLastSuccessConnectionDateTime}\n" .
-                "Ошибка: команда ФН {$kkm->ismErrorFnCommandCode}, документ №{$kkm->ismErrorDocumentNumber}\n" .
-                "  ФН: {$kkm->ismErrorFnCode} {$kkm->ismErrorFnDescription}\n" .
-                "  Сеть: {$kkm->ismErrorNetworkCode} {$kkm->ismErrorNetworkDescription}\n" .
-                "  ИСМ: {$kkm->ismErrorIsmCode} {$kkm->ismErrorIsmDescription}\n" .
-                "--- Предупреждения ФН ---\n" .
-                "Критическая ошибка: {$kkm->fnWarningsIsCriticalError}\n" .
-                "Память переполнена: {$kkm->fnWarningsIsMemoryOverflow}\n" .
-                "Требуется замена: {$kkm->fnWarningsIsNeedReplacement}\n" .
-                "Таймаут ОФД: {$kkm->fnWarningsIsOfdTimeout}\n" .
-                "Исчерпан ресурс: {$kkm->fnWarningsIsResourceExhausted}\n" .
-                "--- Лицензия ---\n" .
-                "Статус лицензии: {$kkm->licenseStatus}, обновлена: {$kkm->licenseUpdated}\n" .
-                "Код: {$kkm->licenseCode}, конечный пользователь: {$kkm->licenseIsEndUser}\n" .
-                "Активирована: {$kkm->licenseIsActivated}, заблокирована: {$kkm->licenseIsBlocked} ({$kkm->licenseBlockDate})\n" .
-                "Выдана: {$kkm->licenseDate}, действует до: {$kkm->licenseExpired}, обновления до: {$kkm->licenseUpdateExpired}\n" .
-                "Лимит установок: {$kkm->licenseLimitInstalls}, лимит объектов: {$kkm->licenseLimitObjects}, " .
-                "нужна активация объекта: {$kkm->licenseNeedObjectActivation}");
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // Запрашиваем расширенный статус ККТ:
+        if ($kkm->GetStatus())
+        {
+            echo "Фискальный режим: " . ($kkm->DeviceIsFiscal ? 'True' : 'False') . "\n";
+            echo "Не доступна информационная система маркировки: " . ($kkm->IsIsmDisconnected ? 'True' : 'False') . "\n";
+            echo "Не доступен оператор информационной системы маркировки, оператор фискальных данн: " . ($kkm->IsOfdDisconnected ? 'True' : 'False') . "\n";
+            echo "Находится ли фискальный накопитель в состоянии ошибки: " . ($kkm->IsFnError ? 'True' : 'False') . "\n";
+            echo "Номер чека: {$kkm->CheckNumber}\n";
+            echo "Сумма выручки: {$kkm->TotalSum}\n";
+            echo "Время открытия кассовой смены: {$kkm->OpenShiftDate?->format('d.m.Y H:i:s')}\n";
+            echo "Смена открыта: " . ($kkm->IsShiftOpened ? 'True' : 'False') . "\n";
+            echo "Смена истекла: " . ($kkm->IsShiftExpired ? 'True' : 'False') . "\n";
+            echo "Код ошибки: {$kkm->ErrorCode}\n";
+            echo "Описание ошибки устройства по данным драйвера: {$kkm->ErrorCodeDescription}\n";
+            echo "Ширина чековой ленты в символах: {$kkm->DeviceLineLength}\n";
+            echo "Статус лицензии Сервера ККМ: {$kkm->LicenseStatus?->name}\n";
+            echo "Состояние смены: {$kkm->ShiftState?->name}\n";
+            echo "Сумма наличных в денежном ящике: {$kkm->CashBalance}\n";
+            echo "Номер смены: {$kkm->ShiftNumber}\n";
+            echo "Присутствует ли фискальный накопитель: " . ($kkm->IsFnPresent ? 'True' : 'False') . "\n";
+            echo "Открыт денежный ящик: " . ($kkm->IsDrawerOpened ? 'True' : 'False') . "\n";
+            echo "Наличие чековой ленты: " . ($kkm->IsCheckPaperPresent ? 'True' : 'False') . "\n";
+            echo "Наличие контрольной ленты: " . ($kkm->IsControlPaperPresent ? 'True' : 'False') . "\n";
+            echo "Критическая ошибка ФН: " . ($kkm->FnWarningsIsCriticalError ? 'True' : 'False') . "\n";
+            echo "Память ФН переполнена: " . ($kkm->FnWarningsIsMemoryOverflow ? 'True' : 'False') . "\n";
+            echo "Исчерпан ресурс ФН: " . ($kkm->FnWarningsIsResourceExhausted ? 'True' : 'False') . "\n";
+            echo "Требуется срочная замена ФН: " . ($kkm->FnWarningsIsNeedReplacement ? 'True' : 'False') . "\n";
+            echo "Превышено время ожидания ответа от ОФД: " . ($kkm->FnWarningsIsOfdTimeout ? 'True' : 'False') . "\n";
+            echo "Время получения данных, время на Сервере ККМ: {$kkm->ServerTime->format('d.m.Y H:i:s')}\n";
+            echo "Время в часах устройства: {$kkm->DeviceTime->format('d.m.Y H:i:s')}\n";
+        }
         else
-            echo ("Ошибка [{$kkm->errorCode}]: {$kkm->errorDescription}");
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },

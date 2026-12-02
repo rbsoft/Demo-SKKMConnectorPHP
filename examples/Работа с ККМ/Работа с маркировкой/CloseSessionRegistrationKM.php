@@ -1,15 +1,23 @@
 <?php
 
-declare(strict_types=1);
-
-use Skkm\Connector\ServerKkm;
+use RBSoftSkkm\SkkmConnector;
 
 return [
     'group' => 'Работа с ККМ|Работа с маркировкой',
     'title' => 'Закрыть сессию КМ',
-    'run' => function (ServerKkm $kkm, string $deviceName, string $cashierName, string $cashierVatin, string $documentId, string $fromDate, string $toDate): ServerKkm {
-        $kkm->deviceName = $deviceName;
-        $kkm->closeSessionRegistrationKm();
+    'sort' => 2,
+    'run' => function (
+        SkkmConnector $kkm,
+        string $deviceName
+    ): SkkmConnector {
+
+        // Имя ККТ:
+        $kkm->DeviceName = $deviceName;
+        // Закрываем на ККТ сессию регистрации (проверки) кодов маркировки (КМ):
+        if ($kkm->CloseSessionRegistrationKM())
+            echo "Сессия регистрации КМ открыта\n";
+        else
+            echo "Код ошибки: {$kkm->ErrorCode} {$kkm->ErrorDescription}\n";
 
         return $kkm;
     },
