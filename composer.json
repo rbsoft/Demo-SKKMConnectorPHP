@@ -10,7 +10,7 @@
     "repositories": [
         {
             "type": "artifact",
-            "url": "../../PHPConnector/skkm-php/packages"
+            "url": "packages"
         }
     ],
     "autoload": {

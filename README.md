@@ -8,9 +8,10 @@
 
 # Требования
 
-**PHP 8.2** и Composer.  
+**PHP 8.2** или новее. Composer нужен только для переустановки зависимостей.
+
 **Сервер ККМ 4** — служба печати (по умолчанию `localhost:4398`).  
-**Пакет `rbsoft/skkm-connector`** — в демо подключена версия `1.34.42` из zip-архива в `PHPConnector/skkm-php/packages`.
+**Пакет `rbsoft/skkm-connector`** уже установлен в `vendor/`; исходный ZIP лежит в `packages/`.
 
 # Настройка среды
 
@@ -59,15 +60,16 @@
 
 # Установка
 
-Для начала работы нужен проект демо и пакет `rbsoft/skkm-connector` (см. `require` в `composer.json`, версия `1.34.42`). Архив пакета лежит в `PHPConnector/skkm-php/packages`; папка `PHPConnector` должна находиться рядом с `PHPDemoConnector` — `composer.json` ищет архив по пути `../../PHPConnector/skkm-php/packages`.
+Скачайте или клонируйте репозиторий демо. Отдельный репозиторий коннектора скачивать не нужно.
 
 ```powershell
 cd Demo-SKKMConnectorPHP
-composer install
 php -S 127.0.0.1:8077 -t public
 ```
 
 Откройте <http://127.0.0.1:8077/>.  
+
+Если нужно восстановить зависимости, выполните `composer install` в папке демо.
 Сервер ККМ должен быть запущен, касса добавлена и доступна.
 
 # "Подключение"

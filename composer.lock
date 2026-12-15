@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8b88107e82db000d793573ce567fe6d2",
+    "content-hash": "c4ce1178ede5317614e1a057a79e249c",
     "packages": [
         {
             "name": "guzzlehttp/guzzle",
@@ -546,7 +546,7 @@
             "version": "1.34.42",
             "dist": {
                 "type": "zip",
-                "url": "../../PHPConnector/skkm-php/packages/rbsoft-skkm-connector-1.34.42.zip",
+                "url": "packages/rbsoft-skkm-connector-1.34.42.zip",
                 "shasum": "e7f4bffafcbfba6335c08dc5d6077c545b3ab7b0"
             },
             "require": {
